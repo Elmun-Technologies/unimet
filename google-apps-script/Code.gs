@@ -1,3 +1,10 @@
+/* =====================================================================
+ *  1-QADAM: BotFather bergan tokenni pastdagi qo'shtirnoq ichiga qo'ying.
+ *  2-QADAM: Yuqoridagi ro'yxatdan  setup  funksiyasini tanlab, "Выполнить" bosing.
+ *  Qolganini (guruh ID, Google jadval, test lid) skript o'zi qiladi.
+ * ===================================================================== */
+var BOT_TOKEN = "";
+
 /**
  * UNIMET — lidlarni qabul qiluvchi Google Apps Script (GitHub Pages uchun backend).
  *
@@ -111,7 +118,7 @@ function handleLead_(body) {
 
   // 1) Telegram
   var tgStatus = "—";
-  var token = props.getProperty("TELEGRAM_BOT_TOKEN");
+  var token = props.getProperty("TELEGRAM_BOT_TOKEN") || BOT_TOKEN;
   var chats = String(props.getProperty("TELEGRAM_CHAT_ID") || "").split(",").map(function (s) { return s.trim(); }).filter(String);
   if (token && chats.length) {
     var okCount = 0;
@@ -290,4 +297,59 @@ function getChatId() {
     if (c && !seen[c.id]) { seen[c.id] = 1; console.log((c.title || c.username || c.first_name) + "  →  TELEGRAM_CHAT_ID = " + c.id + "  (" + c.type + ")"); }
   });
   if (!Object.keys(seen).length) console.log("Hech narsa topilmadi. Botni guruhga qo'shib, guruhda biror xabar yozing va qayta Run bosing.");
+}
+
+/**
+ * BIR TUGMALI SOZLASH. Botni guruhga qo'shgandan keyin shu funksiyani ishga tushiring.
+ *  - tokenni saqlaydi
+ *  - bot qo'shilgan guruhni topib, TELEGRAM_CHAT_ID ni saqlaydi
+ *  - "UNIMET — лиды с сайта" Google jadvalini ochadi (bo'lmasa) va SHEET_ID ni saqlaydi
+ *  - guruhga va jadvalga test lid yuboradi
+ */
+function setup() {
+  var props = PropertiesService.getScriptProperties();
+  var token = String(BOT_TOKEN || props.getProperty("TELEGRAM_BOT_TOKEN") || "").trim();
+  if (!/^\d+:[\w-]{30,}$/.test(token)) {
+    console.log("❌ Token topilmadi yoki noto'g'ri. Kod boshidagi  var BOT_TOKEN = \"\";  qatoriga BotFather bergan tokenni qo'ying, saqlang (Ctrl+S) va qayta ishga tushiring.");
+    return;
+  }
+  var me = JSON.parse(UrlFetchApp.fetch("https://api.telegram.org/bot" + token + "/getMe", { muteHttpExceptions: true }).getContentText() || "{}");
+  if (!me.ok) { console.log("❌ Telegram tokenni qabul qilmadi. Tokenni BotFather'dan qayta nusxalang."); return; }
+  props.setProperty("TELEGRAM_BOT_TOKEN", token);
+  console.log("✅ Bot: @" + me.result.username);
+
+  // Guruhni topish (bot qo'shilgan / guruhda yozilgan xabarlar bo'yicha)
+  var up = JSON.parse(UrlFetchApp.fetch("https://api.telegram.org/bot" + token + "/getUpdates", { muteHttpExceptions: true }).getContentText() || "{}");
+  var groups = {}, order = [];
+  (up.result || []).forEach(function (u) {
+    var m = u.message || u.my_chat_member || u.channel_post || {};
+    var c = m.chat;
+    if (!c || (c.type !== "group" && c.type !== "supergroup")) return;
+    var id = String(m.migrate_to_chat_id || c.id);
+    if (!groups[id]) order.push(id);
+    groups[id] = c.title || id;
+    if (u.my_chat_member && /left|kicked/.test(u.my_chat_member.new_chat_member.status)) { delete groups[id]; }
+  });
+  order = order.filter(function (id) { return groups[id]; });
+  var chatId = order.length ? order[order.length - 1] : props.getProperty("TELEGRAM_CHAT_ID");
+  if (!chatId) {
+    console.log("❌ Guruh topilmadi. @" + me.result.username + " ni lidlar guruhiga qo'shing, guruhga biror xabar yozing va setup ni qayta ishga tushiring.");
+    return;
+  }
+  props.setProperty("TELEGRAM_CHAT_ID", chatId);
+  console.log("✅ Guruh: " + (groups[chatId] || chatId) + "  (ID " + chatId + ")");
+  if (order.length > 1) console.log("ℹ️ Bir nechta guruh topildi, oxirgisi tanlandi: " + order.map(function (id) { return groups[id] + " = " + id; }).join(", "));
+
+  // Google jadval
+  var ss = null;
+  try { ss = getSpreadsheet_(); } catch (e) { ss = null; }
+  if (!ss) {
+    ss = SpreadsheetApp.create("UNIMET — лиды с сайта");
+    props.setProperty("SHEET_ID", ss.getId());
+  }
+  console.log("✅ Jadval: " + ss.getUrl());
+
+  // Test
+  testLead();
+  console.log("🎉 Tayyor! Telegram guruhga test lid kelganini tekshiring. Endi: Начать развертывание → Новое развертывание → Веб-приложение → Доступ: Все.");
 }

@@ -53,6 +53,14 @@ Bot tokeni saytda ochiq turmaydi — u Google'ning Script properties ichida saql
 
 ## 2. Lidlarni Telegram guruhga ulash (Google Apps Script, ~10 daqiqa)
 
+**Eng oson yo'l (4 qadam):**
+1. Telegram → @BotFather → `/newbot` → token oling. Botni lidlar guruhiga qo'shing va guruhga biror xabar yozing.
+2. [Code.gs](https://raw.githubusercontent.com/Elmun-Technologies/unimet/main/google-apps-script/Code.gs) ni nusxalab Apps Script'ga qo'ying, boshidagi `var BOT_TOKEN = "";` ga tokenni yozing, Ctrl+S.
+3. Ro'yxatdan `setup` ni tanlab «Выполнить» → ruxsat bering. Guruh ID, Google jadval va test lid avtomatik.
+4. «Начать развертывание» → «Новое развертывание» → Веб-приложение, Доступ: Все → URL'ni `assets/js/config.js` dagi `apiEndpoint` ga qo'ying.
+
+Quyida — qo'lda sozlash (batafsil):
+
 **A. Telegram bot**
 1. Telegram'da **@BotFather** → `/newbot` → bot nomini yozing → **token** ni nusxalang.
 2. Botni sotuv bo'limi guruhiga qo'shing va guruhda `/start` deb yozing.

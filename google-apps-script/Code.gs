@@ -4,6 +4,8 @@
  *  Qolganini (guruh ID, Google jadval, test lid) skript o'zi qiladi.
  * ===================================================================== */
 var BOT_TOKEN = "";
+// Guruh mavzularga (topic) bo'lingan bo'lsa — lidlar tushadigan mavzu nomi:
+var TOPIC_NAME = "Unimet Lead";
 
 /**
  * UNIMET — lidlarni qabul qiluvchi Google Apps Script (GitHub Pages uchun backend).
@@ -17,6 +19,7 @@ var BOT_TOKEN = "";
  * O'rnatish — README.md, "Lidlarni qabul qilish" bo'limiga qarang.
  * Maxfiy qiymatlar (Project Settings → Script properties):
  *   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID           — majburiy (Telegram uchun)
+ *   TELEGRAM_THREAD_ID                             — ixtiyoriy (guruh mavzusi / topic ID; setup o'zi topadi)
  *   SHEET_ID                                       — ixtiyoriy (skript jadvalga bog'lanmagan bo'lsa)
  *   BITRIX24_WEBHOOK_URL                           — ixtiyoriy
  *   META_PIXEL_ID, META_ACCESS_TOKEN, META_TEST_EVENT_CODE — ixtiyoriy
@@ -35,7 +38,10 @@ var HEADERS = ["Дата", "ID", "Оценка", "Score", "Имя", "Телеф�
   "Язык", "Заполнял, c", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "Страница", "Referrer", "Telegram", "Bitrix24"];
 
 function doGet() {
-  return json_({ ok: true, service: "unimet-leads" });
+  var p = PropertiesService.getScriptProperties();
+  return json_({ ok: true, service: "unimet-leads", version: 3, setup: {
+    token: !!(p.getProperty("TELEGRAM_BOT_TOKEN") || BOT_TOKEN), chat: !!p.getProperty("TELEGRAM_CHAT_ID"),
+    topic: !!p.getProperty("TELEGRAM_THREAD_ID"), sheet: !!p.getProperty("SHEET_ID") } });
 }
 
 function doPost(e) {
@@ -122,11 +128,21 @@ function handleLead_(body) {
   var chats = String(props.getProperty("TELEGRAM_CHAT_ID") || "").split(",").map(function (s) { return s.trim(); }).filter(String);
   if (token && chats.length) {
     var okCount = 0;
+    var thread = Number(props.getProperty("TELEGRAM_THREAD_ID")) || 0;
     chats.forEach(function (chatId) {
-      var r = post_("https://api.telegram.org/bot" + token + "/sendMessage", { chat_id: chatId, text: text, parse_mode: "HTML", disable_web_page_preview: true });
+      var msg = { chat_id: chatId, text: text, parse_mode: "HTML", disable_web_page_preview: true };
+      if (thread) msg.message_thread_id = thread;
+      var r = post_("https://api.telegram.org/bot" + token + "/sendMessage", msg);
+      if (!r.ok && thread) { // mavzu topilmasa — lid yo'qolmasin, umumiy chatga yuboramiz
+        console.error("Telegram topic failed: " + r.code + " " + r.body);
+        delete msg.message_thread_id;
+        r = post_("https://api.telegram.org/bot" + token + "/sendMessage", msg);
+      }
       if (r.ok) okCount++; else console.error("Telegram failed: " + r.code + " " + r.body);
     });
     tgStatus = okCount ? "ok" : "error";
+  } else {
+    tgStatus = "not_configured";
   }
 
   // 2) Bitrix24
@@ -165,7 +181,7 @@ function handleLead_(body) {
   }
 
   if (!sheetOk && tgStatus !== "ok" && bxStatus !== "ok") {
-    return { ok: false, error: "delivery_failed" };
+    return { ok: false, error: "delivery_failed", telegram: tgStatus, sheet: sheetOk };
   }
 
   // 4) Meta Conversions API
@@ -320,9 +336,11 @@ function setup() {
 
   // Guruhni topish (bot qo'shilgan / guruhda yozilgan xabarlar bo'yicha)
   var up = JSON.parse(UrlFetchApp.fetch("https://api.telegram.org/bot" + token + "/getUpdates", { muteHttpExceptions: true }).getContentText() || "{}");
-  var groups = {}, order = [];
+  var groups = {}, order = [], topics = {};
   (up.result || []).forEach(function (u) {
     var m = u.message || u.my_chat_member || u.channel_post || {};
+    var tc = m.forum_topic_created || (m.reply_to_message && m.reply_to_message.forum_topic_created);
+    if (tc && m.message_thread_id) topics[tc.name] = { id: m.message_thread_id, chat: String(m.chat.id) };
     var c = m.chat;
     if (!c || (c.type !== "group" && c.type !== "supergroup")) return;
     var id = String(m.migrate_to_chat_id || c.id);
@@ -336,8 +354,21 @@ function setup() {
     console.log("❌ Guruh topilmadi. @" + me.result.username + " ni lidlar guruhiga qo'shing, guruhga biror xabar yozing va setup ni qayta ishga tushiring.");
     return;
   }
+  // Mavzu (topic) bo'yicha guruhni aniqlash
+  var want = String(TOPIC_NAME || "").trim().toLowerCase();
+  var topicName = Object.keys(topics).filter(function (n) { return want && n.trim().toLowerCase() === want; })[0];
+  if (topicName) chatId = topics[topicName].chat;
   props.setProperty("TELEGRAM_CHAT_ID", chatId);
   console.log("✅ Guruh: " + (groups[chatId] || chatId) + "  (ID " + chatId + ")");
+  if (topicName) {
+    props.setProperty("TELEGRAM_THREAD_ID", String(topics[topicName].id));
+    console.log("✅ Mavzu: «" + topicName + "»  (ID " + topics[topicName].id + ")");
+  } else if (want && props.getProperty("TELEGRAM_THREAD_ID")) {
+    console.log("ℹ️ Mavzu avval saqlangan: ID " + props.getProperty("TELEGRAM_THREAD_ID"));
+  } else if (want) {
+    console.log("⚠️ «" + TOPIC_NAME + "» mavzusi topilmadi" + (Object.keys(topics).length ? " (topilganlar: " + Object.keys(topics).join(", ") + ")" : "") +
+      ". O'sha mavzuga  /start@" + me.result.username + "  deb yozing va setup ni qayta ishga tushiring. Hozircha lidlar General'ga tushadi.");
+  }
   if (order.length > 1) console.log("ℹ️ Bir nechta guruh topildi, oxirgisi tanlandi: " + order.map(function (id) { return groups[id] + " = " + id; }).join(", "));
 
   // Google jadval

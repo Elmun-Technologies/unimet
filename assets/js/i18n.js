@@ -7,7 +7,6 @@ window.I18N_UZ = {
   "nav.objects": "Obyektlar",
   "nav.cases": "Keyslar",
   "nav.process": "Qanday ishlaymiz",
-  "nav.faq": "Savollar",
 
   "cta.calc_short": "Hisoblash",
   "cta.calc": "Narxini hisoblash",
@@ -162,20 +161,6 @@ window.I18N_UZ = {
   "num.n3": "mutaxassis",
   "num.n4": "sifat kafolati",
 
-  "faq.title": "Ko'p beriladigan savollar",
-  "faq.aside": "Javob topmadingizmi? Qo'ng'iroq qiling — muhandis har qanday savolga javob beradi.",
-  "faq.q1": "Metall karkas qancha turadi?",
-  "faq.a1": "Narx metall sarfi, oraliqlar, balandlik, yuklamalar va qurilish joyiga bog'liq. Aniq smetani chizmalar yoki texnik topshiriq bo'yicha hisoblaymiz. Yuqoridagi kalkulyatorni to'ldiring — bir daqiqa vaqt oladi.",
-  "faq.q2": "Menda loyiha yo'q. Yordam bera olasizmi?",
-  "faq.a2": "Ha. Muhandislarimiz vazifangizga mos KM/KMD loyihasini noldan ishlab chiqadi. Loyiha bo'lsa — chizmalaringiz bo'yicha narxni hisoblaymiz.",
-  "faq.q3": "Faqat tayyorlaysizmi yoki montaj ham qilasizmi?",
-  "faq.a3": "To'liq sikl bilan ishlaymiz: loyihalash, zavodda tayyorlash, yetkazish va bolt yoki payvand birikmalarida montaj. Alohida bosqichni ham buyurtma qilish mumkin.",
-  "faq.q4": "Nega faqat KMD bo'yicha ishlaysiz?",
-  "faq.a4": "«Joyida» yig'ilgan karkas deyarli har doim qimmatroq: metallning ortiqcha sarfi, obyektda moslashtirish va oldindan aytib bo'lmaydigan smeta. KMD bo'yicha har bir detal sexda oldindan tayyorlanadi — montaj tezroq, smeta esa oshmaydi.",
-  "faq.q5": "Qanday metall ishlatasiz?",
-  "faq.a5": "Faqat sertifikatlangan metall prokat. Barcha konstruksiyalar ishlab chiqarishda sifat nazoratidan o'tadi.",
-  "faq.q6": "Zavod qayerda joylashgan?",
-  "faq.a6": "Toshkent, Yangihayot tumani, Xo'ja O'chqun mahallasi, G'uncha ko'chasi. Zavodga taklif qilamiz — ishlab chiqarishni ko'rsatamiz.",
 
   "final.title": "Obyektingiz uchun<br>smeta oling",
   "ct.addr": "Manzil",

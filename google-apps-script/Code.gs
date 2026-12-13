@@ -3,13 +3,14 @@
  *
  * Nima qiladi:
  *   1) Lidni tekshiradi (telefon, ism, rozilik, bot-filtr)
- *   2) Google Sheets jadvaliga yozadi (lid hech qachon yo'qolmaydi)
- *   3) Telegram guruhga yuboradi
+ *   2) Telegram guruhga yuboradi (asosiy kanal)
+ *   3) Google Sheets jadvaliga zaxira nusxa yozadi (agar skript jadvalga bog'langan bo'lsa yoki SHEET_ID berilgan bo'lsa)
  *   4) Ixtiyoriy: Bitrix24 CRM ga lid yaratadi, Meta Conversions API ga "Lead" yuboradi
  *
  * O'rnatish — README.md, "Lidlarni qabul qilish" bo'limiga qarang.
  * Maxfiy qiymatlar (Project Settings → Script properties):
  *   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID           — majburiy (Telegram uchun)
+ *   SHEET_ID                                       — ixtiyoriy (skript jadvalga bog'lanmagan bo'lsa)
  *   BITRIX24_WEBHOOK_URL                           — ixtiyoriy
  *   META_PIXEL_ID, META_ACCESS_TOKEN, META_TEST_EVENT_CODE — ixtiyoriy
  */
@@ -196,7 +197,8 @@ function appendRow_(row) {
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var ss = getSpreadsheet_();
+    if (!ss) throw new Error("no spreadsheet (script is not bound to a Sheet and SHEET_ID is empty)");
     var sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
     if (sh.getLastRow() === 0) {
       sh.appendRow(HEADERS);
@@ -208,6 +210,12 @@ function appendRow_(row) {
   } finally {
     lock.releaseLock();
   }
+}
+
+function getSpreadsheet_() {
+  var id = PropertiesService.getScriptProperties().getProperty("SHEET_ID");
+  if (id) return SpreadsheetApp.openById(id);
+  try { return SpreadsheetApp.getActiveSpreadsheet(); } catch (e) { return null; }
 }
 
 function post_(url, data) {
@@ -262,4 +270,24 @@ function testLead() {
     lang: "ru", page: "test", attribution: { utm_source: "test" }
   });
   console.log(JSON.stringify(res));
+}
+
+/**
+ * Guruh ID sini topish: botni guruhga qo'shing, guruhda istalgan xabar yozing,
+ * so'ng shu funksiyani tanlab "Run" bosing. Pastdagi "Execution log" da guruh nomi va ID si chiqadi.
+ * (Avval Script properties ga TELEGRAM_BOT_TOKEN ni kiritgan bo'lishingiz kerak.)
+ */
+function getChatId() {
+  var token = PropertiesService.getScriptProperties().getProperty("TELEGRAM_BOT_TOKEN");
+  if (!token) { console.log("Avval Script properties ga TELEGRAM_BOT_TOKEN qo'shing"); return; }
+  var r = UrlFetchApp.fetch("https://api.telegram.org/bot" + token + "/getUpdates", { muteHttpExceptions: true });
+  var data = JSON.parse(r.getContentText() || "{}");
+  if (!data.ok) { console.log("Telegram xatosi: " + r.getContentText()); return; }
+  var seen = {};
+  (data.result || []).forEach(function (u) {
+    var m = u.message || u.channel_post || u.my_chat_member || {};
+    var c = m.chat;
+    if (c && !seen[c.id]) { seen[c.id] = 1; console.log((c.title || c.username || c.first_name) + "  →  TELEGRAM_CHAT_ID = " + c.id + "  (" + c.type + ")"); }
+  });
+  if (!Object.keys(seen).length) console.log("Hech narsa topilmadi. Botni guruhga qo'shib, guruhda biror xabar yozing va qayta Run bosing.");
 }

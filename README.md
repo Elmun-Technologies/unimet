@@ -30,7 +30,7 @@ google-apps-script/Code.gs    — lidlarni qabul qiluvchi backend (Google Sheets
 dev-server.js                 — lokal ko'rish serveri
 ```
 
-Sahifa bloklari: Hero → Nimalar quramiz (kartani bosish kvizni to'ldiradi) → **Kalkulyator-kviz** → Keyslar → «Joyida» vs KMD taqqoslash → Xizmatlar → Jarayon → Zavod haqida / raqamlar → FAQ → Yakuniy CTA. Mobilda pastda doimiy «Qo'ng'iroq | Hisoblash» paneli.
+Sahifa bloklari: Hero → Nimalar quramiz (kartani bosish kvizni to'ldiradi) → **Kalkulyator-kviz** → Keyslar → «Joyida» vs KMD taqqoslash → Xizmatlar → Jarayon → Zavod haqida / raqamlar → Yakuniy CTA. Mobilda pastda doimiy «Qo'ng'iroq | Hisoblash» paneli.
 
 ## Qanday ishlaydi
 
@@ -51,30 +51,35 @@ Bot tokeni saytda ochiq turmaydi — u Google'ning Script properties ichida saql
 3. 1–2 daqiqadan keyin sayt ochiladi: `https://elmun-technologies.github.io/unimet/`
 4. O'z domeningiz (masalan `go.umet.uz`) uchun: o'sha sahifada **Custom domain** ga yozing va DNS'da `CNAME go.umet.uz → elmun-technologies.github.io` yozuvini qo'shing. So'ng **Enforce HTTPS** ni yoqing.
 
-## 2. Lidlarni qabul qilish (Google Apps Script)
+## 2. Lidlarni Telegram guruhga ulash (Google Apps Script, ~10 daqiqa)
 
-1. Google Drive'da yangi **Google Sheets** jadval yarating (masalan «UNIMET — Лиды»).
+**A. Telegram bot**
+1. Telegram'da **@BotFather** → `/newbot` → bot nomini yozing → **token** ni nusxalang.
+2. Botni sotuv bo'limi guruhiga qo'shing va guruhda `/start` deb yozing.
+
+**B. Apps Script**
+1. Google Drive'da yangi **Google Sheets** jadval yarating («UNIMET — Лиды»). Jadval — lidlarning zaxira nusxasi uchun.
 2. Jadvalda **Extensions (Расширения) → Apps Script** ni oching.
-3. `Code.gs` ichidagi hamma narsani o'chirib, shu repozitoriydagi `google-apps-script/Code.gs` matnini to'liq qo'ying va saqlang (💾).
-4. Telegram bot:
-   - Telegram'da **@BotFather** → `/newbot` → bot tokenini oling.
-   - Botni sotuv bo'limi guruhiga qo'shing va guruhda biror xabar yozing.
-   - Brauzerda `https://api.telegram.org/bot<TOKEN>/getUpdates` ni oching — `"chat":{"id":-100...}` dagi raqam — guruh ID si.
-5. Apps Script → **Project Settings (⚙️) → Script properties → Add script property**:
-   - `TELEGRAM_BOT_TOKEN` = bot tokeni
-   - `TELEGRAM_CHAT_ID` = guruh ID si (bir nechta bo'lsa vergul bilan)
-   - ixtiyoriy: `BITRIX24_WEBHOOK_URL` (Bitrix24 → Разработчикам → Входящий вебхук, `crm` huquqi bilan)
-   - ixtiyoriy: `META_PIXEL_ID`, `META_ACCESS_TOKEN` (Events Manager → Settings → Conversions API), test uchun `META_TEST_EVENT_CODE`
-6. Muharrirda funksiyalar ro'yxatidan **`testLead`** ni tanlab **Run** bosing → Google ruxsat so'raydi → ruxsat bering. Jadvalda «Leads» varag'i va test qatori, Telegram guruhda test xabar paydo bo'lishi kerak.
-7. **Deploy → New deployment → ⚙️ Web app**:
-   - *Execute as:* **Me**
-   - *Who has access:* **Anyone**
-   - **Deploy** → chiqqan **Web app URL** ni nusxalang (`https://script.google.com/macros/s/…/exec`).
-8. Shu URL'ni `assets/js/config.js` dagi `apiEndpoint: ""` ichiga yozing va GitHub'ga commit qiling. Tayyor.
+3. `Code.gs` ichidagi hamma narsani o'chirib, shu repozitoriydagi `google-apps-script/Code.gs` ni to'liq qo'ying → 💾 Save.
+4. Chapda **⚙️ Project Settings → Script properties → Add script property**:
+   `TELEGRAM_BOT_TOKEN` = bot tokeni → Save.
+5. Muharrirga qayting, yuqoridagi funksiyalar ro'yxatidan **`getChatId`** ni tanlab **▶ Run** bosing
+   (birinchi marta Google ruxsat so'raydi → *Advanced → Go to … → Allow*).
+   Pastdagi **Execution log** da `Guruh nomi → TELEGRAM_CHAT_ID = -100…` chiqadi.
+6. Script properties ga ikkinchi qiymatni qo'shing: `TELEGRAM_CHAT_ID` = o'sha `-100…` raqam.
+   Bir nechta guruh bo'lsa — vergul bilan.
+7. **`testLead`** ni tanlab **▶ Run** → guruhga test ariza, jadvalda «Leads» varag'i paydo bo'lishi kerak.
+8. **Deploy → New deployment → ⚙️ Web app**: *Execute as:* **Me**, *Who has access:* **Anyone** → **Deploy** →
+   **Web app URL** ni nusxalang (`https://script.google.com/macros/s/…/exec`).
+9. URL'ni `assets/js/config.js` dagi `apiEndpoint: ""` ichiga yozib, GitHub'ga commit qiling. Tayyor.
 
-> `Code.gs` ni keyinchalik o'zgartirsangiz: **Deploy → Manage deployments → ✏️ → Version: New version → Deploy** (URL o'zgarmaydi).
+Ixtiyoriy Script properties: `BITRIX24_WEBHOOK_URL` (Bitrix24 → Разработчикам → Входящий вебхук, `crm` huquqi),
+`META_PIXEL_ID` + `META_ACCESS_TOKEN` (Conversions API), `SHEET_ID` (skript jadvalga bog'lanmagan bo'lsa).
 
-Agar `apiEndpoint` bo'sh bo'lsa yoki Google javob bermasa, forma foydalanuvchiga telefon raqamini ko'rsatadi — lid jim-jit yo'qolmaydi. Telegram ishlamay qolsa ham lid jadvalga yoziladi.
+> `Code.gs` ni keyin o'zgartirsangiz: **Deploy → Manage deployments → ✏️ → Version: New version → Deploy** (URL o'zgarmaydi).
+
+Agar `apiEndpoint` bo'sh bo'lsa yoki Google javob bermasa, forma foydalanuvchiga telefon raqamini ko'rsatadi — lid jim-jit yo'qolmaydi.
+Telegram ishlamay qolsa ham lid jadvalga yoziladi.
 
 ## 3. Meta Pixel
 

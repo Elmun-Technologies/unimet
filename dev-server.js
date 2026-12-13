@@ -11,7 +11,7 @@ const crypto = require("crypto");
 
 const root = __dirname;
 const MOCK = process.env.MOCK_GAS === "1";
-const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".webp": "image/webp", ".ico": "image/x-icon", ".txt": "text/plain" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".webp": "image/webp", ".ico": "image/x-icon", ".txt": "text/plain", ".woff2": "font/woff2", ".mp4": "video/mp4" };
 
 function loadGas() {
   const rows = [];

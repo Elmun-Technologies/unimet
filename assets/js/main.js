@@ -102,6 +102,7 @@
     var k = el.getAttribute("data-i18n");
     if (!(k in RU)) RU[k] = el.innerHTML;
   });
+  var RU_ARIA = {};
   $$("[data-i18n-ph]").forEach(function (el) { RU_PH[el.getAttribute("data-i18n-ph")] = el.getAttribute("placeholder"); });
 
   function setLang(next) {
@@ -111,6 +112,12 @@
       var k = el.getAttribute("data-i18n");
       var v = dict[k] != null ? dict[k] : RU[k];
       if (v != null) el.innerHTML = v;
+    });
+    $$("[data-i18n-aria]").forEach(function (el) {
+      var k = el.getAttribute("data-i18n-aria");
+      if (!(k in RU_ARIA)) RU_ARIA[k] = el.getAttribute("aria-label");
+      var v = lang === "uz" ? UZ[k] : RU_ARIA[k];
+      if (v) el.setAttribute("aria-label", v);
     });
     $$("[data-i18n-ph]").forEach(function (el) {
       var k = el.getAttribute("data-i18n-ph");
@@ -140,26 +147,28 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  function L(v) { return v && typeof v === "object" ? (v[lang] || v.ru || "") : (v || ""); }
+  function unit(v) { return lang === "uz" ? String(v).replace(/м²/g, "m²").replace(/(\d)\s?т\b|(\d)\s?т$/g, function (m, a, b) { return (a || b) + " t"; }) : v; }
   function renderCases() {
     var root = $(".js-cases");
     if (!root) return;
     var list = window.UNIMET_CASES || [];
     root.innerHTML = list.map(function (c, i) {
-      var title = (c.title && (c.title[lang] || c.title.ru)) || "";
-      var text = (c.text && (c.text[lang] || c.text.ru)) || "";
+      var title = L(c.title);
       var stats = (c.stats || []).map(function (s) {
-        var label = (s.label && (s.label[lang] || s.label.ru)) || "";
-        return '<li class="case__stat"><b>' + esc(s.value) + "</b><span>" + esc(label) + "</span></li>";
+        return '<li class="case__stat"><b>' + esc(unit(L(s.value))) + "</b><span>" + esc(L(s.label)) + "</span></li>";
       }).join("");
       var media = c.image
-        ? '<div class="case__media"><img loading="lazy" src="' + esc(c.image) + '" alt="' + esc(title) + '" /></div>'
-        : '<div class="case__media case__media--type" aria-hidden="true"><span>' + esc(c.project || c.client) + "</span></div>";
+        ? '<div class="case__media"><img loading="lazy" decoding="async" src="' + esc(c.image) + '"' +
+            (c.image2x ? ' srcset="' + esc(c.image) + " 800w, " + esc(c.image2x) + ' 1600w" sizes="(max-width: 1020px) 100vw, 50vw"' : "") +
+            ' alt="' + esc(title) + '" /></div>'
+        : '<div class="case__media case__media--type" aria-hidden="true"><span>' + esc(unit(L(c.project) || L(c.client))) + "</span></div>";
       return '<article class="case is-in">' +
         media +
         '<div class="case__body">' +
-          '<div class="case__meta"><span class="pill pill--outline-light">' + esc(c.client) + '</span><span class="case__idx">' + String(i + 1).padStart(2, "0") + "</span></div>" +
+          '<div class="case__meta"><span class="pill pill--outline-light">' + esc(L(c.client)) + '</span><span class="case__idx">' + String(i + 1).padStart(2, "0") + " / " + String(list.length).padStart(2, "0") + "</span></div>" +
           '<h3 class="case__title">' + esc(title) + "</h3>" +
-          '<p class="case__text">' + esc(text) + "</p>" +
+          '<p class="case__text">' + esc(L(c.text)) + "</p>" +
           '<ul class="case__stats">' + stats + "</ul>" +
         "</div>" +
       "</article>";
@@ -487,9 +496,29 @@
     goTo(1);
   }
 
+  /* ---------------- Video (faqat bosilganda yuklanadi) ---------------- */
+  function initVideo() {
+    $$(".js-video").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var small = window.matchMedia("(max-width: 800px)").matches ||
+          (navigator.connection && (navigator.connection.saveData || /2g|3g/.test(navigator.connection.effectiveType || "")));
+        var v = document.createElement("video");
+        v.src = btn.getAttribute(small ? "data-src-sm" : "data-src-lg");
+        v.poster = (btn.querySelector("img") || {}).currentSrc || "";
+        v.controls = true; v.autoplay = true; v.playsInline = true;
+        v.setAttribute("playsinline", ""); v.setAttribute("preload", "auto");
+        v.className = "vid__video";
+        btn.replaceWith(v);
+        var p = v.play(); if (p && p.catch) p.catch(function () {});
+        track("video_play", { size: small ? "480" : "720" });
+      });
+    });
+  }
+
   /* ---------------- Boot ---------------- */
   applyConfig();
   initQuiz();
   initChrome();
+  initVideo();
   setLang(initialLang());
 })();

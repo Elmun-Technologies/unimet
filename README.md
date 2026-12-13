@@ -30,7 +30,7 @@ google-apps-script/Code.gs    — lidlarni qabul qiluvchi backend (Google Sheets
 dev-server.js                 — lokal ko'rish serveri
 ```
 
-Sahifa bloklari: Hero → Nimalar quramiz (kartani bosish kvizni to'ldiradi) → **Kalkulyator-kviz** → Keyslar → «Joyida» vs KMD taqqoslash → Xizmatlar → Jarayon → Zavod haqida / raqamlar → Yakuniy CTA. Mobilda pastda doimiy «Qo'ng'iroq | Hisoblash» paneli.
+Sahifa bloklari: Hero → Nimalar quramiz (kartani bosish kvizni to'ldiradi) → **Kalkulyator-kviz** → Keyslar (3 ta obyekt, videodan) + zavod videosi → «Joyida» vs KMD taqqoslash → Xizmatlar → Jarayon → Zavod haqida / raqamlar → Yakuniy CTA. Mobilda pastda doimiy «Qo'ng'iroq | Hisoblash» paneli.
 
 ## Qanday ishlaydi
 
@@ -99,4 +99,20 @@ npm run dev:mock   # Code.gs ni soxta Google xizmatlari bilan lokal sinash (hech
 
 ## Yangi keys qo'shish
 
-`assets/js/cases.js` massiviga obyekt qo'shing; rasm uchun `assets/img/cases/` ga `.webp` fayl joylab, `image` maydoniga yo'lini yozing.
+`assets/js/cases.js` massiviga obyekt qo'shing; rasm uchun `assets/img/cases/` ga `-800.webp` va `-1600.webp` fayllarni joylab, `image` va `image2x` maydonlariga yo'lini yozing.
+
+## Video va tezlik
+
+- Video `assets/video/` da ikki variantda: `unimet-480.mp4` (~6 MB, telefon) va `unimet-720.mp4` (~10 MB, kompyuter).
+- Sahifa ochilganda **video yuklanmaydi**: faqat kichik poster-rasm (lazy). Video foydalanuvchi ▶ ni bosgandagina yuklanadi.
+- Shrift (Onest) o'zimizda: `assets/fonts/` (Google Fonts'ga tashqi so'rov yo'q).
+- Hero bloki animatsiyasiz darhol chiqadi, skriptlar `defer`.
+
+Yangi videoni siqish (ffmpeg):
+
+```bash
+ffmpeg -i video.mov -vf "scale=854:-2,fps=30" -c:v libx264 -preset slower -crf 30 -maxrate 380k -bufsize 760k \
+  -c:a aac -b:a 56k -ac 1 -movflags +faststart assets/video/unimet-480.mp4
+ffmpeg -i video.mov -vf "scale=1280:-2,fps=30" -c:v libx264 -preset slower -crf 30 -maxrate 750k -bufsize 1500k \
+  -c:a aac -b:a 64k -ac 1 -movflags +faststart assets/video/unimet-720.mp4
+```

@@ -100,6 +100,12 @@ window.I18N_UZ = {
   "cases.aside": "Developerlar, bosh pudratchilar va ishlab chiqarish kompaniyalari bilan ishlaymiz.",
   "cases.more": "Ko'proq obyektlar Instagramda",
 
+  "video.play": "Videoni ko'rish",
+  "video.pill": "Zavoddan video",
+  "video.title": "UNIMET zavodi va obyektlari 2 daqiqada",
+  "video.text": "Sex, plazma kesish, payvandlash, o'z transportimizda yetkazish va montaj — Toshkent, Andijon va Jizzaxdagi real obyektlarda.",
+  "video.cta": "Obyektimni hisoblash",
+
   "cmp.bad_tag": "«Joyida» yig'ilgan karkas",
   "cmp.b1": "Metallning ortiqcha sarfi — kesimlar «ko'z bilan», zaxira bilan",
   "cmp.b2": "Obyektning o'zida moslashtirish va kesish",

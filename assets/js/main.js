@@ -392,11 +392,15 @@
       company_website: ""
     };
 
-    fetch(CFG.apiEndpoint || "/api/lead", {
+    payload.ua = navigator.userAgent;
+    // Google Apps Script: text/plain — CORS preflight'siz yuboriladi
+    var endpoint = (CFG.apiEndpoint || "").trim();
+    (endpoint ? fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    })
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload),
+      redirect: "follow"
+    }) : Promise.reject(new Error("endpoint_not_configured")))
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, body: j }; }); })
       .then(function (res) {
         if (!res.ok || !res.body.ok) throw new Error((res.body && res.body.error) || "send_failed");

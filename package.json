@@ -1,11 +1,11 @@
 {
   "name": "unimet-landing",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "UNIMET — lead generation landing page (metal structures, Tashkent)",
+  "description": "UNIMET — lead generation landing page (GitHub Pages + Google Apps Script)",
   "scripts": {
     "dev": "node dev-server.js",
-    "dev:dry": "DRY_RUN=1 node dev-server.js"
+    "dev:mock": "MOCK_GAS=1 node dev-server.js"
   },
   "engines": { "node": ">=18" }
 }

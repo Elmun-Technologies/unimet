@@ -1,0 +1,265 @@
+/**
+ * UNIMET — lidlarni qabul qiluvchi Google Apps Script (GitHub Pages uchun backend).
+ *
+ * Nima qiladi:
+ *   1) Lidni tekshiradi (telefon, ism, rozilik, bot-filtr)
+ *   2) Google Sheets jadvaliga yozadi (lid hech qachon yo'qolmaydi)
+ *   3) Telegram guruhga yuboradi
+ *   4) Ixtiyoriy: Bitrix24 CRM ga lid yaratadi, Meta Conversions API ga "Lead" yuboradi
+ *
+ * O'rnatish — README.md, "Lidlarni qabul qilish" bo'limiga qarang.
+ * Maxfiy qiymatlar (Project Settings → Script properties):
+ *   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID           — majburiy (Telegram uchun)
+ *   BITRIX24_WEBHOOK_URL                           — ixtiyoriy
+ *   META_PIXEL_ID, META_ACCESS_TOKEN, META_TEST_EVENT_CODE — ixtiyoriy
+ */
+
+var SHEET_NAME = "Leads";
+var VALID_CODES = ["20","33","50","55","61","62","65","66","67","69","70","71","72","73","74","75","76","77","78","79","88","90","91","93","94","95","97","98","99"];
+var LABELS = {
+  object: { warehouse: "Склад / ангар", factory: "Производственный цех", agro: "Агро-объект", commercial: "Коммерческое здание", infra: "Инженерное сооружение", other: "Другое" },
+  area: { lt500: "до 500 м²", "500-1000": "500–1 000 м²", "1000-3000": "1 000–3 000 м²", "3000-10000": "3 000–10 000 м²", gt10000: "более 10 000 м²", unknown: "не знает" },
+  docs: { kmd: "Есть КМ/КМД", sketch: "Эскиз / АР", idea: "Только идея" },
+  timeline: { asap: "В течение месяца", "1-3m": "1–3 месяца", "3-6m": "3–6 месяцев", research: "Изучает цены" },
+  contact_via: { call: "Звонок", telegram: "Telegram", whatsapp: "WhatsApp" }
+};
+var HEADERS = ["Дата", "ID", "Оценка", "Score", "Имя", "Телефон", "Компания", "Связь", "Объект", "Площадь", "Документы", "Старт",
+  "Язык", "Заполнял, c", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "Страница", "Referrer", "Telegram", "Bitrix24"];
+
+function doGet() {
+  return json_({ ok: true, service: "unimet-leads" });
+}
+
+function doPost(e) {
+  try {
+    var body = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+    return json_(handleLead_(body));
+  } catch (err) {
+    console.error("doPost error: " + (err && err.stack || err));
+    return json_({ ok: false, error: "server_error" });
+  }
+}
+
+function handleLead_(body) {
+  var props = PropertiesService.getScriptProperties();
+
+  // honeypot → jim-jit "ok"
+  if (clean_(body.company_website)) return { ok: true, id: "UM-0" };
+
+  var digits = String(body.phone || "").replace(/\D/g, "");
+  var local = digits.indexOf("998") === 0 ? digits.slice(3) : digits;
+  if (local.length !== 9 || VALID_CODES.indexOf(local.slice(0, 2)) === -1 || /^(\d)\1{6}$/.test(local.slice(2)) || local.slice(2) === "1234567") {
+    return { ok: false, error: "invalid_phone" };
+  }
+  var name = clean_(body.name, 60);
+  if (name.replace(/[^A-Za-zА-Яа-яЁёЎўҚқҒғҲҳʻʼ'`]/g, "").length < 2) return { ok: false, error: "invalid_name" };
+  if (body.consent !== true) return { ok: false, error: "no_consent" };
+  if (Number(body.fill_seconds) < 3) return { ok: false, error: "too_fast" };
+
+  // bitta raqamdan 10 daqiqada 3 tadan ko'p ariza bo'lmasin
+  var cache = CacheService.getScriptCache();
+  var rlKey = "rl_" + local;
+  var count = Number(cache.get(rlKey) || 0);
+  if (count >= 3) return { ok: false, error: "rate_limited" };
+  cache.put(rlKey, String(count + 1), 600);
+
+  var pick = function (key) { return LABELS[key][body[key]] ? body[key] : ""; };
+  var attr = body.attribution || {};
+  var a = {};
+  ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "gclid"].forEach(function (k) { a[k] = clean_(attr[k], 200); });
+
+  var lead = {
+    id: "UM-" + Date.now().toString(36).toUpperCase().slice(-6),
+    name: name,
+    phone: "+998" + local,
+    company: clean_(body.company, 80),
+    contact_via: pick("contact_via") || "call",
+    object: pick("object"),
+    area: pick("area"),
+    docs: pick("docs"),
+    timeline: pick("timeline"),
+    lang: body.lang === "uz" ? "uz" : "ru",
+    page: clean_(body.page, 300),
+    referrer: clean_(body.referrer, 300),
+    fill_seconds: Math.round(Number(body.fill_seconds) || 0),
+    event_id: clean_(body.event_id, 80),
+    ua: clean_(body.ua, 400),
+    fbp: clean_(body.fbp, 200),
+    fbc: clean_(body.fbc, 300),
+    attribution: a
+  };
+  var sc = score_(lead);
+  lead.score = sc.score;
+  lead.tier = sc.tier;
+
+  var L = function (k) { return LABELS[k][lead[k]] || "—"; };
+  var text = [
+    "<b>" + lead.tier + " · Новая заявка " + lead.id + "</b>",
+    "",
+    "👤 <b>" + esc_(lead.name) + "</b>" + (lead.company ? " · " + esc_(lead.company) : ""),
+    "📞 " + formatPhone_(lead.phone) + " · связь: " + L("contact_via"),
+    "",
+    "🏗 Объект: " + L("object"),
+    "📐 Площадь: " + L("area"),
+    "📄 Документы: " + L("docs"),
+    "🗓 Старт: " + L("timeline"),
+    "",
+    "🌐 Язык: " + lead.lang.toUpperCase() + " · заполнял " + lead.fill_seconds + " c · score " + lead.score + "/10",
+    (a.utm_source || a.utm_campaign) ? "📊 " + esc_([a.utm_source, a.utm_medium, a.utm_campaign, a.utm_content].filter(String).join(" / ")) : "📊 без UTM"
+  ].join("\n");
+
+  // 1) Telegram
+  var tgStatus = "—";
+  var token = props.getProperty("TELEGRAM_BOT_TOKEN");
+  var chats = String(props.getProperty("TELEGRAM_CHAT_ID") || "").split(",").map(function (s) { return s.trim(); }).filter(String);
+  if (token && chats.length) {
+    var okCount = 0;
+    chats.forEach(function (chatId) {
+      var r = post_("https://api.telegram.org/bot" + token + "/sendMessage", { chat_id: chatId, text: text, parse_mode: "HTML", disable_web_page_preview: true });
+      if (r.ok) okCount++; else console.error("Telegram failed: " + r.code + " " + r.body);
+    });
+    tgStatus = okCount ? "ok" : "error";
+  }
+
+  // 2) Bitrix24
+  var bxStatus = "—";
+  var bx = props.getProperty("BITRIX24_WEBHOOK_URL");
+  if (bx) {
+    var rb = post_(bx.replace(/\/+$/, "") + "/crm.lead.add.json", {
+      fields: {
+        TITLE: "Сайт: " + L("object") + " · " + L("area") + " (" + lead.id + ")",
+        NAME: lead.name,
+        COMPANY_TITLE: lead.company,
+        PHONE: [{ VALUE: lead.phone, VALUE_TYPE: "WORK" }],
+        SOURCE_ID: "WEB",
+        SOURCE_DESCRIPTION: "Лендинг · " + lead.tier + " · score " + lead.score,
+        COMMENTS: text.replace(/<[^>]+>/g, ""),
+        UTM_SOURCE: a.utm_source, UTM_MEDIUM: a.utm_medium, UTM_CAMPAIGN: a.utm_campaign, UTM_CONTENT: a.utm_content, UTM_TERM: a.utm_term
+      },
+      params: { REGISTER_SONET_EVENT: "Y" }
+    });
+    bxStatus = rb.ok ? "ok" : "error";
+    if (!rb.ok) console.error("Bitrix24 failed: " + rb.code + " " + rb.body);
+  }
+
+  // 3) Google Sheets (har doim — zaxira nusxa)
+  var sheetOk = false;
+  try {
+    appendRow_([
+      new Date(), lead.id, lead.tier, lead.score, lead.name, lead.phone, lead.company, L("contact_via"),
+      L("object"), L("area"), L("docs"), L("timeline"), lead.lang, lead.fill_seconds,
+      a.utm_source, a.utm_medium, a.utm_campaign, a.utm_content, a.utm_term, a.fbclid,
+      lead.page, lead.referrer, tgStatus, bxStatus
+    ]);
+    sheetOk = true;
+  } catch (err) {
+    console.error("Sheet append failed: " + err);
+  }
+
+  if (!sheetOk && tgStatus !== "ok" && bxStatus !== "ok") {
+    return { ok: false, error: "delivery_failed" };
+  }
+
+  // 4) Meta Conversions API
+  var pixel = props.getProperty("META_PIXEL_ID");
+  var capiToken = props.getProperty("META_ACCESS_TOKEN");
+  if (pixel && capiToken) {
+    var userData = { ph: [sha256_(lead.phone.replace(/\D/g, ""))], country: [sha256_("uz")] };
+    var fn = lead.name.toLowerCase().split(/\s+/)[0];
+    if (fn) userData.fn = [sha256_(fn)];
+    if (lead.ua) userData.client_user_agent = lead.ua;
+    if (lead.fbp) userData.fbp = lead.fbp;
+    if (lead.fbc) userData.fbc = lead.fbc;
+    var payload = {
+      data: [{
+        event_name: "Lead",
+        event_time: Math.floor(Date.now() / 1000),
+        event_id: lead.event_id || lead.id,
+        action_source: "website",
+        event_source_url: lead.page,
+        user_data: userData,
+        custom_data: { lead_score: lead.score, object: lead.object, area: lead.area, timeline: lead.timeline }
+      }]
+    };
+    var testCode = props.getProperty("META_TEST_EVENT_CODE");
+    if (testCode) payload.test_event_code = testCode;
+    var rm = post_("https://graph.facebook.com/v21.0/" + pixel + "/events?access_token=" + encodeURIComponent(capiToken), payload);
+    if (!rm.ok) console.error("Meta CAPI failed: " + rm.code + " " + rm.body);
+  }
+
+  return { ok: true, id: lead.id, score: lead.score };
+}
+
+/* ---------- yordamchi funksiyalar ---------- */
+
+function appendRow_(row) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+    if (sh.getLastRow() === 0) {
+      sh.appendRow(HEADERS);
+      sh.setFrozenRows(1);
+      sh.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold");
+    }
+    // formula-injection himoyasi
+    sh.appendRow(row.map(function (v) { return typeof v === "string" && /^[=+\-@]/.test(v) ? "'" + v : v; }));
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function post_(url, data) {
+  try {
+    var r = UrlFetchApp.fetch(url, { method: "post", contentType: "application/json", payload: JSON.stringify(data), muteHttpExceptions: true });
+    var code = r.getResponseCode();
+    return { ok: code >= 200 && code < 300, code: code, body: String(r.getContentText()).slice(0, 300) };
+  } catch (err) {
+    return { ok: false, code: 0, body: String(err) };
+  }
+}
+
+function score_(l) {
+  var s = 0;
+  s += ({ asap: 3, "1-3m": 2, "3-6m": 1, research: 0 })[l.timeline] || 0;
+  s += ({ kmd: 3, sketch: 2, idea: 1 })[l.docs] || 0;
+  s += ({ gt10000: 3, "3000-10000": 3, "1000-3000": 2, "500-1000": 1 })[l.area] || 0;
+  if (l.company) s += 1;
+  return { score: s, tier: s >= 7 ? "🔥 Горячий" : s >= 4 ? "🟡 Тёплый" : "⚪️ Холодный" };
+}
+
+function sha256_(s) {
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8);
+  return bytes.map(function (b) { var h = (b & 0xff).toString(16); return h.length === 1 ? "0" + h : h; }).join("");
+}
+
+function formatPhone_(p) {
+  var d = p.replace(/\D/g, "").slice(3);
+  return "+998 (" + d.slice(0, 2) + ") " + d.slice(2, 5) + "-" + d.slice(5, 7) + "-" + d.slice(7, 9);
+}
+
+function clean_(v, max) {
+  return String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max || 200);
+}
+
+function esc_(s) {
+  return String(s).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; });
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/**
+ * Tekshiruv: Apps Script muharririda shu funksiyani tanlab "Run" bosing.
+ * Jadvalga test qatori yoziladi va Telegram guruhga test xabar keladi.
+ */
+function testLead() {
+  var res = handleLead_({
+    name: "Тест", phone: "+998901472583", consent: true, fill_seconds: 20,
+    object: "warehouse", area: "1000-3000", docs: "kmd", timeline: "asap", contact_via: "call",
+    lang: "ru", page: "test", attribution: { utm_source: "test" }
+  });
+  console.log(JSON.stringify(res));
+}

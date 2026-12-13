@@ -1,7 +1,7 @@
 /**
  * UNIMET landing — asosiy sozlamalar.
  * Kontaktlar, Telegram, Pixel va boshqalarni shu yerda o'zgartiring.
- * (Maxfiy tokenlar bu yerga YOZILMAYDI — ular serverda, .env / Vercel Environment Variables ichida.)
+ * (Maxfiy tokenlar bu yerga YOZILMAYDI — ular Google Apps Script → Script properties ichida.)
  */
 window.UNIMET_CONFIG = {
   // Telefon: tel: havolasi uchun va ko'rsatish uchun
@@ -16,8 +16,10 @@ window.UNIMET_CONFIG = {
   // Instagram username
   instagram: "unimet.uz",
 
-  // Lidlar yuboriladigan endpoint (Vercel serverless function)
-  apiEndpoint: "/api/lead",
+  // Lidlar yuboriladigan manzil — Google Apps Script "Web app" URL'i
+  // (README → "Lidlarni qabul qilish"). Masalan:
+  // "https://script.google.com/macros/s/AKfycb.../exec"
+  apiEndpoint: "",
 
   // Meta (Facebook) Pixel ID. Bo'sh bo'lsa, pixel yuklanmaydi.
   metaPixelId: "",

@@ -54,7 +54,8 @@ function doPost(e) {
   }
 }
 
-function handleLead_(body) {
+function handleLead_(body, opts) {
+  opts = opts || {};
   var props = PropertiesService.getScriptProperties();
 
   // honeypot → jim-jit "ok"
@@ -74,8 +75,8 @@ function handleLead_(body) {
   var cache = CacheService.getScriptCache();
   var rlKey = "rl_" + local;
   var count = Number(cache.get(rlKey) || 0);
-  if (count >= 3) return { ok: false, error: "rate_limited" };
-  cache.put(rlKey, String(count + 1), 600);
+  if (count >= 3 && !opts.test) return { ok: false, error: "rate_limited" };
+  if (!opts.test) cache.put(rlKey, String(count + 1), 600);
 
   var pick = function (key) { return LABELS[key][body[key]] ? body[key] : ""; };
   var attr = body.attribution || {};
@@ -291,7 +292,7 @@ function testLead() {
     name: "Тест", phone: "+998901472583", consent: true, fill_seconds: 20,
     object: "warehouse", area: "1000-3000", docs: "kmd", timeline: "asap", contact_via: "call",
     lang: "ru", page: "test", attribution: { utm_source: "test" }
-  });
+  }, { test: true });
   console.log(JSON.stringify(res));
 }
 

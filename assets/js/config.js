@@ -19,7 +19,7 @@ window.UNIMET_CONFIG = {
   // Lidlar yuboriladigan manzil — Google Apps Script "Web app" URL'i
   // (README → "Lidlarni qabul qilish"). Masalan:
   // "https://script.google.com/macros/s/AKfycb.../exec"
-  apiEndpoint: "",
+  apiEndpoint: "https://script.google.com/macros/s/AKfycbzDFJ2mWpZpTNpbhKNhOzgt_gKl_sDdHIqLePtBPEjIM02S_0MHwjfNuz6FQD2lXbNNDg/exec",
 
   // Meta (Facebook) Pixel ID. Bo'sh bo'lsa, pixel yuklanmaydi.
   metaPixelId: "",

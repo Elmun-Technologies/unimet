@@ -8,7 +8,7 @@
  */
 window.UNIMET_CASES = [
   {
-    client: "SQB Construction",
+    client: "SQB Construction · Паркент",
     project: "«Oltin Bel»",
     image: "assets/img/cases/sqb-800.webp",
     image2x: "assets/img/cases/sqb-1600.webp",
@@ -33,12 +33,12 @@ window.UNIMET_CASES = [
     image: "assets/img/cases/andijan-800.webp",
     image2x: "assets/img/cases/andijan-1600.webp",
     title: {
-      ru: "Складское здание на 7 200 м²",
-      uz: "7 200 m² maydonli omborxona binosi"
+      ru: "Производственный цех на 7 200 м²",
+      uz: "7 200 m² maydonli ishlab chiqarish sexi"
     },
     text: {
-      ru: "Изготовили и смонтировали металлокаркас с фермами покрытия, затем здание закрыли сэндвич-панелями. Готовый склад с погрузочными доками.",
-      uz: "Tom fermalari bilan metall karkasni tayyorlab, montaj qildik, so'ng bino sendvich-panellar bilan yopildi. Yuklash doklari bilan tayyor ombor."
+      ru: "Изготовили и смонтировали металлокаркас с фермами покрытия, затем здание закрыли сэндвич-панелями. Готовый цех под ключ по каркасу.",
+      uz: "Tom fermalari bilan metall karkasni tayyorlab, montaj qildik, so'ng bino sendvich-panellar bilan yopildi. Karkas bo'yicha tayyor sex."
     },
     stats: [
       { value: "7 200 м²", label: { ru: "площадь здания", uz: "bino maydoni" } },

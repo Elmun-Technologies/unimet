@@ -18,15 +18,21 @@
   /* ---------------- Analytics loaders ---------------- */
   function loadMetaPixel(id) {
     if (!id) return;
-    /* eslint-disable */
-    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-    n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
-    n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
-    t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
-    document,'script','https://connect.facebook.net/en_US/fbevents.js');
-    /* eslint-enable */
+    // fbq navbati darhol ishlaydi (PageView/Lead yo'qolmaydi); Facebook skripti esa
+    // sahifa yuklanib bo'lgach ulanadi — birinchi ekran tezligiga ta'sir qilmasin.
+    var n = window.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); };
+    if (!window._fbq) window._fbq = n;
+    n.push = n; n.loaded = true; n.version = "2.0"; n.queue = [];
     window.fbq("init", id);
     window.fbq("track", "PageView");
+    function inject() {
+      var t = document.createElement("script");
+      t.async = true;
+      t.src = "https://connect.facebook.net/en_US/fbevents.js";
+      document.head.appendChild(t);
+    }
+    if (document.readyState === "complete") inject();
+    else window.addEventListener("load", inject);
   }
   function loadGA4(id) {
     if (!id) return;

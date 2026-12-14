@@ -22,7 +22,7 @@ window.UNIMET_CONFIG = {
   apiEndpoint: "https://script.google.com/macros/s/AKfycbzDFJ2mWpZpTNpbhKNhOzgt_gKl_sDdHIqLePtBPEjIM02S_0MHwjfNuz6FQD2lXbNNDg/exec",
 
   // Meta (Facebook) Pixel ID. Bo'sh bo'lsa, pixel yuklanmaydi.
-  metaPixelId: "",
+  metaPixelId: "1790774242615034",
 
   // Google Analytics 4 Measurement ID (ixtiyoriy), masalan "G-XXXXXXX"
   ga4Id: "",

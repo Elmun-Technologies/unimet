@@ -8,7 +8,7 @@
  */
 window.UNIMET_CASES = [
   {
-    client: "SQB Construction · Паркент",
+    client: { ru: "SQB Construction · Паркент", uz: "SQB Construction · Parkent" },
     project: "«Oltin Bel»",
     image: "assets/img/cases/sqb-800.webp",
     image2x: "assets/img/cases/sqb-1600.webp",

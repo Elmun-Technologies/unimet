@@ -14,25 +14,29 @@
     var payload = Object.assign({ event: event }, data || {});
     window.dataLayer.push(payload);
   }
+  // Kviz voronkasi Meta Pixel'da ko'rinsin: qaysi qadamda odam chiqib ketayotgani
+  // va Lead kam bo'lganda "QuizStart" bo'yicha custom conversion bilan optimizatsiya qilish uchun.
+  var fbOnce = {};
+  function fbCustom(name, data, once) {
+    if (once) { if (fbOnce[name]) return; fbOnce[name] = true; }
+    if (window.fbq) window.fbq("trackCustom", name, data || {});
+  }
 
   /* ---------------- Analytics loaders ---------------- */
   function loadMetaPixel(id) {
     if (!id) return;
-    // fbq navbati darhol ishlaydi (PageView/Lead yo'qolmaydi); Facebook skripti esa
-    // sahifa yuklanib bo'lgach ulanadi — birinchi ekran tezligiga ta'sir qilmasin.
+    // fbq navbati darhol ishlaydi (PageView/Lead yo'qolmaydi). Skript async — renderni
+    // bloklamaydi. "load"ni kutmaymiz: sekin mobil internetda odam sahifa to'liq yuklanmasdan
+    // chiqib ketsa, PageView/LandingPageView umuman yozilmay qolardi.
     var n = window.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); };
     if (!window._fbq) window._fbq = n;
     n.push = n; n.loaded = true; n.version = "2.0"; n.queue = [];
     window.fbq("init", id);
     window.fbq("track", "PageView");
-    function inject() {
-      var t = document.createElement("script");
-      t.async = true;
-      t.src = "https://connect.facebook.net/en_US/fbevents.js";
-      document.head.appendChild(t);
-    }
-    if (document.readyState === "complete") inject();
-    else window.addEventListener("load", inject);
+    var t = document.createElement("script");
+    t.async = true;
+    t.src = "https://connect.facebook.net/en_US/fbevents.js";
+    document.head.appendChild(t);
   }
   function loadGA4(id) {
     if (!id) return;
@@ -305,6 +309,8 @@
     showFormError("");
     stepTimes[String(step)] = Date.now() - pageLoadedAt;
     track("quiz_step", { step: String(step) });
+    if (step === 5) fbCustom("QuizContacts", {}, true);
+    if (step === "confirm") fbCustom("QuizConfirm", {}, true);
 
     if (step === 5) {
       setTimeout(function () { var nm = form.elements.name; if (nm && window.innerWidth > 800) nm.focus({ preventScroll: true }); }, 50);
@@ -427,7 +433,8 @@
         try { localStorage.setItem("um_lead_sent", String(Date.now())); } catch (e) {}
         quiz.scrollIntoView({ behavior: "smooth", block: "center" });
       })
-      .catch(function () {
+      .catch(function (err) {
+        fbCustom("LeadError", { reason: String((err && err.message) || "unknown").slice(0, 60) });
         var phone = CFG.phoneDisplay || "+998 (78) 113-67-47";
         showFormError(esc(t("error")) + '<a href="tel:' + esc(CFG.phone || "+998781136747") + '">' + esc(phone) + "</a>");
         track("lead_error");
@@ -451,7 +458,7 @@
       if (r.name === "contact_via") return;
       r.addEventListener("change", function () {
         showFormError("");
-        if (currentStep === 1 && !stepTimes.started) { stepTimes.started = Date.now() - pageLoadedAt; track("quiz_start"); }
+        if (currentStep === 1 && !stepTimes.started) { stepTimes.started = Date.now() - pageLoadedAt; track("quiz_start"); fbCustom("QuizStart", { object: r.value }, true); }
         if (typeof currentStep === "number" && currentStep < TOTAL) {
           setTimeout(function () { goTo(currentStep + 1); }, 220);
         }
@@ -495,7 +502,7 @@
         if (r) r.checked = true;
         track("object_card", { object: v });
         if (currentStep === 1 || currentStep === 2) goTo(2);
-        document.getElementById("calc").scrollIntoView({ behavior: "smooth", block: "start" });
+        quiz.scrollIntoView({ behavior: "smooth", block: "start" });
       });
     });
 

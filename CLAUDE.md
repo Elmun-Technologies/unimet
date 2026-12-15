@@ -38,6 +38,12 @@
 - Yangi pixel asosidagi retarget/lookalike auditoriyalar (sayt tashrifchilari) bir necha yuz kishi yig'ilmaguncha deyarli ko'rsatilmaydi.
 - Kreativ CTA va matn landing bilan mos bo'lsin ("narxini hisoblang", "ro'yxatdan o'ting" emas).
 
+## Meta Ads joriy struktura (2026-12-15 dan)
+- Bitta faol kampaniya: `UNIMET | Lid (Pixel) | 4 auditoriya | UZ` (120257187137990221), CBO **$20/kun**, Lead (Pixel) optimizatsiya.
+- Faol ad set: faqat `UZ | Keng auditoriya | Pixel Lead` (120257187141860221). A2–A4 ad set'lar, `Lid #2`, `Lid #3` kampaniyalar — PAUSED.
+- Faol e'lonlar: `v4 | T1/T2/T3 | Hisoblash` — CTA `GET_QUOTE`, link `?lang=uz`, `utm_campaign=unimet_lead_v4`. Eski T1–T3 (SIGN_UP) — PAUSED.
+- Qoida: 5–7 kun tegmaslik. ~$60–70 sarfdan keyin ham Lead 0 bo'lsa — `QuizContacts` bo'yicha custom conversion yaratib, vaqtincha unga optimizatsiya.
+
 ## Known limitations / TODO
 - CAPI (server event) ulanmagan: `META_PIXEL_ID` + `META_ACCESS_TOKEN` Script properties'ga qo'shilmagan.
 - GA4 ID bo'sh — voronka faqat Pixel orqali ko'rinadi.

@@ -113,6 +113,8 @@
     if (!(k in RU)) RU[k] = el.innerHTML;
   });
   var RU_ARIA = {};
+  var metaDesc = document.querySelector('meta[name="description"]');
+  var RU_META = { title: document.title, description: metaDesc ? metaDesc.getAttribute("content") : "" };
   $$("[data-i18n-ph]").forEach(function (el) { RU_PH[el.getAttribute("data-i18n-ph")] = el.getAttribute("placeholder"); });
 
   function setLang(next) {
@@ -135,6 +137,8 @@
       if (v) el.setAttribute("placeholder", v);
     });
     document.documentElement.lang = lang === "uz" ? "uz" : "ru";
+    document.title = (lang === "uz" && UZ["meta.title"]) || RU_META.title;
+    if (metaDesc) metaDesc.setAttribute("content", (lang === "uz" && UZ["meta.description"]) || RU_META.description);
     $$(".lang__btn").forEach(function (b) { b.classList.toggle("is-active", b.dataset.lang === lang); });
     try { localStorage.setItem("um_lang", lang); } catch (e) {}
     renderCases();

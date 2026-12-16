@@ -32,6 +32,9 @@
 - 2026-12-15: `fbevents.js` `load` eventini kutmasdan darhol async yuklanadi. Sabab: link click → LPV konversiyasi 43% edi; sekin mobil internetda pixel umuman ishlamay qolardi.
 - 2026-12-15: kviz voronkasi custom eventlari qo'shildi — Lead kam bo'lganda `QuizStart`/`QuizContacts` bo'yicha custom conversion bilan optimizatsiya qilish mumkin.
 
+- 2026-12-16: kviz (#calc) hero'dan keyin darhol, «Nimalar quramiz» blokidan oldinga ko'chirildi; mobilda hero rasmi 380 → 260px. Sabab: 15-dekabrda 41 PageView → 2 QuizStart (5%); reklama «5 ta savol, 1 daqiqa» deydi, kviz esa 3-ekranda edi.
+- 2026-12-16: ?lang=uz da sahifa sarlavhasi, meta description va aria-label'lar ham o'zbekcha.
+
 ## Meta Ads (ad account `unimet`, 1183567800756317) — known pitfalls
 - Kichik byudjetni ko'p ad set'ga bo'lmang: $30/kun 13 ad set'ga bo'linganda har biri ~$1–3/kun oladi, Lead optimizatsiyasi o'rganmaydi.
 - Advantage+ audience yoqilgan bo'lsa, yosh/jins faqat "tavsiya" — yosh/jins bo'yicha ad set split segmentlamaydi.

@@ -13,6 +13,12 @@ window.I18N_UZ = {
   "cta.send_drawing": "Chizmani Telegramga yuborish",
   "cta.call": "Qo'ng'iroq qilish",
 
+  "aria.calc": "Narxini hisoblash",
+  "aria.call": "Qo'ng'iroq qilish",
+  "aria.nav": "Navigatsiya",
+  "meta.title": "UNIMET — ombor, sex va angar uchun metall karkas | Toshkentdagi zavod",
+  "meta.description": "UNIMET metall konstruksiyalar zavodi, Toshkent. KM/KMD loyihalash, ishlab chiqarish va montaj. Ombor, angar, sex va agro-obyektlar uchun metall karkas narxini 1 daqiqada hisoblang.",
+
   "hero.eyebrow": "Metall konstruksiyalar zavodi · Toshkent",
   "hero.title": "Ombor, sex va angar uchun metall karkas — <span class=\"accent\">zavoddan, kalit topshirish asosida</span>",
   "hero.lead": "KMD bo'yicha loyihalaymiz, o'z zavodimizda sertifikatlangan metalldan tayyorlaymiz va obyektda montaj qilamiz. Chizmadan tayyor binogacha — bitta pudratchi.",

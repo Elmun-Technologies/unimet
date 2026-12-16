@@ -31,7 +31,7 @@
     <a href="#top" class="logo" aria-label="UNIMET">
       <svg class="logo__svg"><use href="assets/img/logo-sprite.svg#logo"></use></svg>
     </a>
-    <nav class="nav" aria-label="Навигация">
+    <nav class="nav" aria-label="Навигация" data-i18n-aria="aria.nav">
       <a href="#objects" data-i18n="nav.objects">Объекты</a>
       <a href="#cases" data-i18n="nav.cases">Кейсы</a>
       <a href="#process" data-i18n="nav.process">Как работаем</a>
@@ -84,56 +84,13 @@
       <span class="chip chip--glass" data-i18n="hero.chip2">Производство</span>
       <span class="chip chip--glass" data-i18n="hero.chip3">Монтаж</span>
     </div>
-    <a href="#quiz" class="round-arrow round-arrow--yellow js-cta" data-cta="hero_arrow" aria-label="Рассчитать стоимость">
+    <a href="#quiz" class="round-arrow round-arrow--yellow js-cta" data-cta="hero_arrow" aria-label="Рассчитать стоимость" data-i18n-aria="aria.calc">
       <svg viewBox="0 0 24 24" width="28" height="28"><path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2"/></svg>
     </a>
     <div class="hero__glass">
       <b data-i18n="hero.glass_t">КМД + сертифицированный металл</b>
       <span data-i18n="hero.glass_s">Детали заводской готовности — быстрая сборка без подгонки «по месту»</span>
     </div>
-  </div>
-</section>
-
-<!-- ============ 01 OBJECTS ============ -->
-<section class="section" id="objects">
-  <div class="section__head reveal">
-    <h2 class="h2" data-i18n="objects.title">Что мы строим</h2>
-    <p class="muted section__aside" data-i18n="objects.aside">Выберите тип объекта — и сразу перейдёте к расчёту стоимости.</p>
-    <span class="section__num">01.</span>
-  </div>
-
-  <div class="objects">
-    <button type="button" class="obj-card reveal" data-object="warehouse">
-      <span class="obj-card__tag" data-i18n="objects.o1_tag">Популярное</span>
-      <b class="obj-card__title" data-i18n="objects.o1_t">Склады и ангары</b>
-      <span class="obj-card__desc muted" data-i18n="objects.o1_d">Склады ТМЦ, логистические комплексы, ангары, навесы</span>
-      <span class="obj-card__go" aria-hidden="true">↗</span>
-    </button>
-    <button type="button" class="obj-card reveal" data-object="factory">
-      <b class="obj-card__title" data-i18n="objects.o2_t">Производственные цеха</b>
-      <span class="obj-card__desc muted" data-i18n="objects.o2_d">Каркасы заводов, цеха, технологические платформы, лестницы</span>
-      <span class="obj-card__go" aria-hidden="true">↗</span>
-    </button>
-    <button type="button" class="obj-card reveal" data-object="agro">
-      <b class="obj-card__title" data-i18n="objects.o3_t">Агро-объекты</b>
-      <span class="obj-card__desc muted" data-i18n="objects.o3_d">Холодильные камеры для урожая, животноводческие фермы, склады кормов</span>
-      <span class="obj-card__go" aria-hidden="true">↗</span>
-    </button>
-    <button type="button" class="obj-card reveal" data-object="commercial">
-      <b class="obj-card__title" data-i18n="objects.o4_t">Коммерческие здания</b>
-      <span class="obj-card__desc muted" data-i18n="objects.o4_d">Торговые центры, автопаркинги, спортзалы и стадионы, рестораны</span>
-      <span class="obj-card__go" aria-hidden="true">↗</span>
-    </button>
-    <button type="button" class="obj-card reveal" data-object="infra">
-      <b class="obj-card__title" data-i18n="objects.o5_t">Инженерные сооружения</b>
-      <span class="obj-card__desc muted" data-i18n="objects.o5_d">Трубные и кабельные эстакады, мосты, опоры ЛЭП и антенн</span>
-      <span class="obj-card__go" aria-hidden="true">↗</span>
-    </button>
-    <a href="#quiz" class="obj-card obj-card--dark reveal js-cta" data-cta="objects_custom">
-      <b class="obj-card__title" data-i18n="objects.o6_t">Индивидуальный проект</b>
-      <span class="obj-card__desc" data-i18n="objects.o6_d">Конструкции любой сложности по вашему ТЗ — инженеры разработают решение</span>
-      <span class="obj-card__go obj-card__go--yellow" aria-hidden="true">↗</span>
-    </a>
   </div>
 </section>
 
@@ -282,6 +239,49 @@
         </div>
       </form>
     </div>
+  </div>
+</section>
+
+<!-- ============ 01 OBJECTS ============ -->
+<section class="section" id="objects">
+  <div class="section__head reveal">
+    <h2 class="h2" data-i18n="objects.title">Что мы строим</h2>
+    <p class="muted section__aside" data-i18n="objects.aside">Выберите тип объекта — и сразу перейдёте к расчёту стоимости.</p>
+    <span class="section__num">01.</span>
+  </div>
+
+  <div class="objects">
+    <button type="button" class="obj-card reveal" data-object="warehouse">
+      <span class="obj-card__tag" data-i18n="objects.o1_tag">Популярное</span>
+      <b class="obj-card__title" data-i18n="objects.o1_t">Склады и ангары</b>
+      <span class="obj-card__desc muted" data-i18n="objects.o1_d">Склады ТМЦ, логистические комплексы, ангары, навесы</span>
+      <span class="obj-card__go" aria-hidden="true">↗</span>
+    </button>
+    <button type="button" class="obj-card reveal" data-object="factory">
+      <b class="obj-card__title" data-i18n="objects.o2_t">Производственные цеха</b>
+      <span class="obj-card__desc muted" data-i18n="objects.o2_d">Каркасы заводов, цеха, технологические платформы, лестницы</span>
+      <span class="obj-card__go" aria-hidden="true">↗</span>
+    </button>
+    <button type="button" class="obj-card reveal" data-object="agro">
+      <b class="obj-card__title" data-i18n="objects.o3_t">Агро-объекты</b>
+      <span class="obj-card__desc muted" data-i18n="objects.o3_d">Холодильные камеры для урожая, животноводческие фермы, склады кормов</span>
+      <span class="obj-card__go" aria-hidden="true">↗</span>
+    </button>
+    <button type="button" class="obj-card reveal" data-object="commercial">
+      <b class="obj-card__title" data-i18n="objects.o4_t">Коммерческие здания</b>
+      <span class="obj-card__desc muted" data-i18n="objects.o4_d">Торговые центры, автопаркинги, спортзалы и стадионы, рестораны</span>
+      <span class="obj-card__go" aria-hidden="true">↗</span>
+    </button>
+    <button type="button" class="obj-card reveal" data-object="infra">
+      <b class="obj-card__title" data-i18n="objects.o5_t">Инженерные сооружения</b>
+      <span class="obj-card__desc muted" data-i18n="objects.o5_d">Трубные и кабельные эстакады, мосты, опоры ЛЭП и антенн</span>
+      <span class="obj-card__go" aria-hidden="true">↗</span>
+    </button>
+    <a href="#quiz" class="obj-card obj-card--dark reveal js-cta" data-cta="objects_custom">
+      <b class="obj-card__title" data-i18n="objects.o6_t">Индивидуальный проект</b>
+      <span class="obj-card__desc" data-i18n="objects.o6_d">Конструкции любой сложности по вашему ТЗ — инженеры разработают решение</span>
+      <span class="obj-card__go obj-card__go--yellow" aria-hidden="true">↗</span>
+    </a>
   </div>
 </section>
 
@@ -459,7 +459,7 @@
   <div class="final">
     <div class="final__dark reveal">
       <h2 class="final__title" data-i18n="final.title">Получите смету<br>на ваш объект</h2>
-      <a href="#quiz" class="round-arrow round-arrow--yellow round-arrow--lg js-cta" data-cta="final_arrow" aria-label="Рассчитать">
+      <a href="#quiz" class="round-arrow round-arrow--yellow round-arrow--lg js-cta" data-cta="final_arrow" aria-label="Рассчитать" data-i18n-aria="aria.calc">
         <svg viewBox="0 0 24 24" width="36" height="36"><path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2"/></svg>
       </a>
     </div>
@@ -501,7 +501,7 @@
 
 <!-- Mobile sticky bar -->
 <div class="mbar" id="mbar">
-  <a href="tel:+998781136747" class="mbar__btn mbar__btn--ghost js-phone-btn js-cta" data-cta="mbar_call" aria-label="Позвонить">
+  <a href="tel:+998781136747" class="mbar__btn mbar__btn--ghost js-phone-btn js-cta" data-cta="mbar_call" aria-label="Позвонить" data-i18n-aria="aria.call">
     <svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a1 1 0 01-1 1A16 16 0 014 5a1 1 0 011-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
   </a>
   <a href="#" class="mbar__btn mbar__btn--ghost js-telegram js-cta" data-cta="mbar_tg" aria-label="Telegram" hidden>

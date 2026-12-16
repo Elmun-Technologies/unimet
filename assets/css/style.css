@@ -551,7 +551,7 @@ main, .footer { max-width: var(--maxw); margin: 0 auto; padding: 0 var(--g); }
   .stat-pill { padding: 12px 12px 10px; border-radius: 20px; min-height: 84px; }
   .stat-pill__label { font-size: 11px; }
   .stat-pill b { font-size: 21px; }
-  .hero__media { min-height: 380px; }
+  .hero__media { min-height: 260px; }
   .hero__chips { top: 14px; right: 14px; left: 14px; justify-content: flex-start; }
   .chip { height: 32px; font-size: 12px; padding: 0 12px; }
   .hero__media .round-arrow { width: 72px; height: 72px; left: 14px; bottom: auto; top: 58px; }

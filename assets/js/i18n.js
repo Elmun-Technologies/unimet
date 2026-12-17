@@ -22,6 +22,7 @@ window.I18N_UZ = {
   "hero.eyebrow": "Metall konstruksiyalar zavodi · Toshkent",
   "hero.title": "Ombor, sex va angar uchun metall karkas — <span class=\"accent\">zavoddan, kalit topshirish asosida</span>",
   "hero.lead": "KMD bo'yicha loyihalaymiz, o'z zavodimizda sertifikatlangan metalldan tayyorlaymiz va obyektda montaj qilamiz. Chizmadan tayyor binogacha — bitta pudratchi.",
+  "hero.pick": "Nima qurmoqchisiz? Tanlang — 1&nbsp;daqiqada narxini hisoblaymiz",
   "hero.chip1": "Loyiha",
   "hero.chip2": "Ishlab chiqarish",
   "hero.chip3": "Montaj",

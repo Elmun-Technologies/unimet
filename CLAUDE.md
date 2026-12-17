@@ -13,7 +13,7 @@
 
 ## Business rules
 - Lid faqat 5 qadam + raqamni tasdiqlash ekranidan keyin yuboriladi (intent filtri — ataylab).
-- `fbq('track','Lead')` faqat Apps Script `{ok:true}` qaytarganda yuboriladi (event_id bilan, CAPI dedup uchun).
+- `fbq('track','Lead')` «Yuborish» bosilgan zahoti (honeypot va vaqt tekshiruvidan keyin, fetch'dan oldin) yuboriladi, sahifa ochilishida bir marta; qayta yuborishda o'sha event_id ishlatiladi (CAPI dedup uchun).
 - Telefon: faqat O'zbekiston operator kodlari, soxta raqamlar rad etiladi (brauzer + server).
 
 ## Analitika (Meta Pixel 1790774242615034)
@@ -24,7 +24,7 @@
 | QuizStart (custom) | kvizda birinchi javob |
 | QuizContacts (custom) | 5-qadam (kontakt) ga yetganda |
 | QuizConfirm (custom) | raqamni tasdiqlash ekrani |
-| Lead | lid serverga muvaffaqiyatli yozilganda |
+| Lead | «Yuborish» bosilganda (server javobini kutmasdan) |
 | LeadError (custom) | yuborish xatosi (endpoint/tarmoq) — diagnostika |
 
 ## Decisions
@@ -34,6 +34,8 @@
 
 - 2026-12-16: kviz (#calc) hero'dan keyin darhol, «Nimalar quramiz» blokidan oldinga ko'chirildi; mobilda hero rasmi 380 → 260px. Sabab: 15-dekabrda 41 PageView → 2 QuizStart (5%); reklama «5 ta savol, 1 daqiqa» deydi, kviz esa 3-ekranda edi.
 - 2026-12-16: ?lang=uz da sahifa sarlavhasi, meta description va aria-label'lar ham o'zbekcha.
+- 2026-12-17: hero'ga kvizning 1-savoli (obyekt turi, 6 tugma) qo'yildi; tugma bosilsa javob belgilanadi, `QuizStart` yoziladi va kviz 2-qadamdan ochiladi. Sabab: 16-dekabrda 40 PageView → 3 QuizStart; birinchi ekranda savol yo'q edi.
+- 2026-12-17: pixel `Lead` server javobini kutmasdan yuboriladi. Sabab: 16-dekabrda 3 ta QuizConfirm, lekin 2 ta Lead; foydalanuvchi 3 ta lid kelganini aytdi — sekin javobda sahifa yopilsa pixel lidni yo'qotardi. Endi Apps Script xato bersa ham Lead hisoblanadi (`LeadError` bilan solishtiring). Pixel'da avtomatik moslashtirish (automatic advanced matching) yoqildi.
 
 ## Meta Ads (ad account `unimet`, 1183567800756317) — known pitfalls
 - Kichik byudjetni ko'p ad set'ga bo'lmang: $30/kun 13 ad set'ga bo'linganda har biri ~$1–3/kun oladi, Lead optimizatsiyasi o'rganmaydi.

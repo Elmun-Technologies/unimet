@@ -370,6 +370,7 @@
     }).join("");
   }
 
+  var leadEventId = "", leadPixelSent = false;
   function makeEventId() {
     return "lead_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
   }
@@ -387,7 +388,8 @@
     btn.disabled = true;
     btn.textContent = t("sending");
 
-    var eventId = makeEventId();
+    // Bitta lid uchun bitta event_id: qayta yuborishda ham o'sha ID (CAPI dedup)
+    var eventId = leadEventId || (leadEventId = makeEventId());
     var payload = {
       name: form.elements.name.value.trim(),
       phone: "+998" + phoneDigits(form.elements.phone.value),
@@ -418,6 +420,13 @@
     };
 
     payload.ua = navigator.userAgent;
+    // Lead pixelga "Yuborish" bosilgan zahoti yoziladi (javobni kutmasdan):
+    // sekin internet yoki Apps Script kechiksa ham Meta lidni ko'radi.
+    // Bir sahifa ochilishida faqat bir marta; event_id CAPI bilan bir xil.
+    if (window.fbq && !leadPixelSent) {
+      leadPixelSent = true;
+      window.fbq("track", "Lead", { content_name: payload.object, content_category: payload.area }, { eventID: eventId });
+    }
     // Google Apps Script: text/plain — CORS preflight'siz yuboriladi
     var endpoint = (CFG.apiEndpoint || "").trim();
     (endpoint ? fetch(endpoint, {
@@ -432,7 +441,6 @@
         $(".js-lead-id", quiz).textContent = res.body.id ? t("lead_no") + " " + res.body.id : "";
         goTo("success");
         track("generate_lead", { object: payload.object, area: payload.area, docs: payload.docs, timeline: payload.timeline, score: res.body.score });
-        if (window.fbq) window.fbq("track", "Lead", { content_name: payload.object, content_category: payload.area }, { eventID: eventId });
         if (window.gtag) window.gtag("event", "generate_lead", { object: payload.object });
         try { localStorage.setItem("um_lead_sent", String(Date.now())); } catch (e) {}
         quiz.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -505,6 +513,7 @@
         var r = form.querySelector('input[name="object"][value="' + v + '"]');
         if (r) r.checked = true;
         track("object_card", { object: v });
+        if (!stepTimes.started) { stepTimes.started = Date.now() - pageLoadedAt; track("quiz_start"); fbCustom("QuizStart", { object: v }, true); }
         if (currentStep === 1 || currentStep === 2) goTo(2);
         quiz.scrollIntoView({ behavior: "smooth", block: "start" });
       });

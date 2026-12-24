@@ -193,9 +193,15 @@
               <input type="text" name="name" autocomplete="name" maxlength="60" data-i18n-ph="field.name_ph" placeholder="Например, Алишер" />
               <span class="field__err" data-err="name"></span>
             </label>
-            <label class="field">
+            <label class="field" for="leadPhone">
               <span class="field__label" data-i18n="field.phone">Номер телефона</span>
-              <input type="tel" name="phone" inputmode="tel" autocomplete="tel" placeholder="+998 (__) ___-__-__" />
+              <span class="phone-row">
+                <select class="phone-cc js-cc" name="country" aria-label="Страна" data-i18n-aria="aria.country">
+                  <option value="uz">🇺🇿 +998</option>
+                  <option value="tj">🇹🇯 +992</option>
+                </select>
+                <input type="tel" id="leadPhone" name="phone" inputmode="tel" autocomplete="tel" placeholder="+998 (__) ___-__-__" />
+              </span>
               <span class="field__err" data-err="phone"></span>
             </label>
             <label class="field">

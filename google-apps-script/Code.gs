@@ -27,6 +27,8 @@ var TOPIC_NAME = "Unimet Lead";
 
 var SHEET_NAME = "Leads";
 var VALID_CODES = ["20","33","50","55","61","62","65","66","67","69","70","71","72","73","74","75","76","77","78","79","88","90","91","93","94","95","97","98","99"];
+var COUNTRY_CODES = { uz: "998", tj: "992" };
+var COUNTRY_NAMES = { uz: "Узбекистан", tj: "🇹🇯 Таджикистан" };
 var LABELS = {
   object: { warehouse: "Склад / ангар", factory: "Производственный цех", agro: "Агро-объект", commercial: "Коммерческое здание", infra: "Инженерное сооружение", other: "Другое" },
   area: { lt500: "до 500 м²", "500-1000": "500–1 000 м²", "1000-3000": "1 000–3 000 м²", "3000-10000": "3 000–10 000 м²", gt10000: "более 10 000 м²", unknown: "не знает" },
@@ -39,7 +41,7 @@ var HEADERS = ["Дата", "ID", "Оценка", "Score", "Имя", "Телеф�
 
 function doGet() {
   var p = PropertiesService.getScriptProperties();
-  return json_({ ok: true, service: "unimet-leads", version: 3, setup: {
+  return json_({ ok: true, service: "unimet-leads", version: 4, setup: {
     token: !!(p.getProperty("TELEGRAM_BOT_TOKEN") || BOT_TOKEN), chat: !!p.getProperty("TELEGRAM_CHAT_ID"),
     topic: !!p.getProperty("TELEGRAM_THREAD_ID"), sheet: !!p.getProperty("SHEET_ID") } });
 }
@@ -61,9 +63,12 @@ function handleLead_(body, opts) {
   // honeypot → jim-jit "ok"
   if (clean_(body.company_website)) return { ok: true, id: "UM-0" };
 
+  // Davlat: "uz" (+998, asosiy) yoki "tj" (+992, Tojikiston reklamasi)
   var digits = String(body.phone || "").replace(/\D/g, "");
-  var local = digits.indexOf("998") === 0 ? digits.slice(3) : digits;
-  if (local.length !== 9 || VALID_CODES.indexOf(local.slice(0, 2)) === -1 || /^(\d)\1{6}$/.test(local.slice(2)) || local.slice(2) === "1234567") {
+  var country = (body.country === "tj" || (digits.length === 12 && digits.indexOf("992") === 0)) ? "tj" : "uz";
+  var cc = COUNTRY_CODES[country];
+  var local = (digits.length === 12 && digits.indexOf(cc) === 0) ? digits.slice(3) : digits;
+  if (local.length !== 9 || (country === "uz" && VALID_CODES.indexOf(local.slice(0, 2)) === -1) || /^(\d)\1{6}$/.test(local.slice(2)) || local.slice(2) === "1234567") {
     return { ok: false, error: "invalid_phone" };
   }
   var name = clean_(body.name, 60);
@@ -73,7 +78,7 @@ function handleLead_(body, opts) {
 
   // bitta raqamdan 10 daqiqada 3 tadan ko'p ariza bo'lmasin
   var cache = CacheService.getScriptCache();
-  var rlKey = "rl_" + local;
+  var rlKey = "rl_" + cc + local;
   var count = Number(cache.get(rlKey) || 0);
   if (count >= 3 && !opts.test) return { ok: false, error: "rate_limited" };
   if (!opts.test) cache.put(rlKey, String(count + 1), 600);
@@ -86,7 +91,8 @@ function handleLead_(body, opts) {
   var lead = {
     id: "UM-" + Date.now().toString(36).toUpperCase().slice(-6),
     name: name,
-    phone: "+998" + local,
+    phone: "+" + cc + local,
+    country: country,
     company: clean_(body.company, 80),
     contact_via: pick("contact_via") || "call",
     object: pick("object"),
@@ -119,6 +125,7 @@ function handleLead_(body, opts) {
     "📄 Документы: " + L("docs"),
     "🗓 Старт: " + L("timeline"),
     "",
+    (lead.country === "tj" ? "🌍 Страна: " + COUNTRY_NAMES.tj + "\n" : "") +
     "🌐 Язык: " + lead.lang.toUpperCase() + " · заполнял " + lead.fill_seconds + " c · score " + lead.score + "/10",
     (a.utm_source || a.utm_campaign) ? "📊 " + esc_([a.utm_source, a.utm_medium, a.utm_campaign, a.utm_content].filter(String).join(" / ")) : "📊 без UTM"
   ].join("\n");
@@ -189,7 +196,7 @@ function handleLead_(body, opts) {
   var pixel = props.getProperty("META_PIXEL_ID");
   var capiToken = props.getProperty("META_ACCESS_TOKEN");
   if (pixel && capiToken) {
-    var userData = { ph: [sha256_(lead.phone.replace(/\D/g, ""))], country: [sha256_("uz")] };
+    var userData = { ph: [sha256_(lead.phone.replace(/\D/g, ""))], country: [sha256_(lead.country)] };
     var fn = lead.name.toLowerCase().split(/\s+/)[0];
     if (fn) userData.fn = [sha256_(fn)];
     if (lead.ua) userData.client_user_agent = lead.ua;
@@ -267,8 +274,9 @@ function sha256_(s) {
 }
 
 function formatPhone_(p) {
-  var d = p.replace(/\D/g, "").slice(3);
-  return "+998 (" + d.slice(0, 2) + ") " + d.slice(2, 5) + "-" + d.slice(5, 7) + "-" + d.slice(7, 9);
+  var all = p.replace(/\D/g, "");
+  var d = all.slice(3);
+  return "+" + all.slice(0, 3) + " (" + d.slice(0, 2) + ") " + d.slice(2, 5) + "-" + d.slice(5, 7) + "-" + d.slice(7, 9);
 }
 
 function clean_(v, max) {
@@ -290,6 +298,16 @@ function json_(obj) {
 function testLead() {
   var res = handleLead_({
     name: "Тест", phone: "+998901472583", consent: true, fill_seconds: 20,
+    object: "warehouse", area: "1000-3000", docs: "kmd", timeline: "asap", contact_via: "call",
+    lang: "ru", page: "test", attribution: { utm_source: "test" }
+  }, { test: true });
+  console.log(JSON.stringify(res));
+}
+
+/** Tojikiston (+992) raqami bilan test lid. */
+function testLeadTj() {
+  var res = handleLead_({
+    name: "Тест TJ", phone: "+992931472583", country: "tj", consent: true, fill_seconds: 20,
     object: "warehouse", area: "1000-3000", docs: "kmd", timeline: "asap", contact_via: "call",
     lang: "ru", page: "test", attribution: { utm_source: "test" }
   }, { test: true });

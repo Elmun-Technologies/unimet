@@ -14,7 +14,7 @@
 ## Business rules
 - Lid faqat 5 qadam + raqamni tasdiqlash ekranidan keyin yuboriladi (intent filtri — ataylab).
 - `fbq('track','Lead')` «Yuborish» bosilgan zahoti (honeypot va vaqt tekshiruvidan keyin, fetch'dan oldin) yuboriladi, sahifa ochilishida bir marta; qayta yuborishda o'sha event_id ishlatiladi (CAPI dedup uchun).
-- Telefon: faqat O'zbekiston operator kodlari, soxta raqamlar rad etiladi (brauzer + server).
+- Telefon: O'zbekiston (+998, operator kodlari tekshiriladi) va Tojikiston (+992, 9 raqam). Davlat: `?geo=tj`, Dushanbe vaqt zonasi yoki raqam oldidagi tanlov; payload'da `country`. Soxta raqamlar rad etiladi (brauzer + server).
 
 ## Analitika (Meta Pixel 1790774242615034)
 | Event | Qachon |
@@ -36,6 +36,8 @@
 - 2026-12-16: ?lang=uz da sahifa sarlavhasi, meta description va aria-label'lar ham o'zbekcha.
 - 2026-12-17: hero'ga kvizning 1-savoli (obyekt turi, 6 tugma) qo'yildi; tugma bosilsa javob belgilanadi, `QuizStart` yoziladi va kviz 2-qadamdan ochiladi. Sabab: 16-dekabrda 40 PageView → 3 QuizStart; birinchi ekranda savol yo'q edi.
 - 2026-12-17: pixel `Lead` server javobini kutmasdan yuboriladi. Sabab: 16-dekabrda 3 ta QuizConfirm, lekin 2 ta Lead; foydalanuvchi 3 ta lid kelganini aytdi — sekin javobda sahifa yopilsa pixel lidni yo'qotardi. Endi Apps Script xato bersa ham Lead hisoblanadi (`LeadError` bilan solishtiring). Pixel'da avtomatik moslashtirish (automatic advanced matching) yoqildi.
+
+- 2026-12-24: Tojikiston reklamasi uchun +992 raqam qo'shildi (brauzer + `Code.gs` v4). Sabab: forma faqat +998 qabul qilardi, tojik lidlar noto'g'ri saqlanardi. TJ reklama havolasida `?geo=tj` bo'ladi. `Code.gs` o'zgargani uchun Apps Script'da yangi versiya deploy qilinishi kerak.
 
 ## Meta Ads (ad account `unimet`, 1183567800756317) — known pitfalls
 - Kichik byudjetni ko'p ad set'ga bo'lmang: $30/kun 13 ad set'ga bo'linganda har biri ~$1–3/kun oladi, Lead optimizatsiyasi o'rganmaydi.

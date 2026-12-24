@@ -242,16 +242,34 @@
   }
 
   /* ---------------- Phone mask ---------------- */
+  // O'zbekiston (+998) — asosiy. Tojikiston (+992) — TJ reklamasi uchun: ?geo=tj,
+  // Dushanbe vaqt zonasi yoki raqam oldidagi tanlov orqali.
   var VALID_CODES = ["20","33","50","55","61","62","65","66","67","69","70","71","72","73","74","75","76","77","78","79","88","90","91","93","94","95","97","98","99"];
+  var COUNTRIES = { uz: "998", tj: "992" };
+  var country = initialCountry();
+
+  function initialCountry() {
+    try {
+      var g = (new URLSearchParams(location.search).get("geo") || "").toLowerCase();
+      if (COUNTRIES[g]) { sessionStorage.setItem("um_geo", g); return g; }
+      var saved = sessionStorage.getItem("um_geo");
+      if (COUNTRIES[saved]) return saved;
+    } catch (e) {}
+    try { if (Intl.DateTimeFormat().resolvedOptions().timeZone === "Asia/Dushanbe") return "tj"; } catch (e) {}
+    return "uz";
+  }
+  function cc() { return COUNTRIES[country]; }
 
   function phoneDigits(value) {
     var d = String(value || "").replace(/\D/g, "");
-    if (d.indexOf("998") === 0) d = d.slice(3);
+    var other = country === "uz" ? COUNTRIES.tj : COUNTRIES.uz;
+    if (d.indexOf(cc()) === 0) d = d.slice(3);
+    else if (d.length >= 12 && d.indexOf(other) === 0) d = d.slice(3);
     else if (d.length > 9 && d.indexOf("8") === 0) d = d.slice(1);
     return d.slice(0, 9);
   }
   function formatPhone(d) {
-    var out = "+998";
+    var out = "+" + cc();
     if (!d.length) return out + " ";
     out += " (" + d.slice(0, 2);
     if (d.length >= 2) out += ")";
@@ -262,15 +280,34 @@
   }
   function phoneProblem(d) {
     if (d.length !== 9) return "phone";
-    if (VALID_CODES.indexOf(d.slice(0, 2)) === -1) return "phone_bad";
+    if (country === "uz" && VALID_CODES.indexOf(d.slice(0, 2)) === -1) return "phone_bad";
     var rest = d.slice(2);
     if (/^(\d)\1{6}$/.test(rest) || rest === "1234567" || rest === "7654321") return "phone_bad";
     return "";
   }
+  function setCountry(next, input) {
+    if (!COUNTRIES[next]) return;
+    country = next;
+    try { sessionStorage.setItem("um_geo", next); } catch (e) {}
+    var sel = $(".js-cc");
+    if (sel && sel.value !== next) sel.value = next;
+    if (input) {
+      input.setAttribute("placeholder", "+" + cc() + " (__) ___-__-__");
+      var d = phoneDigits(input.value);
+      if (input.value) input.value = formatPhone(d);
+    }
+  }
   function initPhoneMask(input) {
-    input.addEventListener("focus", function () { if (!input.value) input.value = "+998 "; });
+    var sel = $(".js-cc");
+    if (sel) sel.addEventListener("change", function () { setCountry(sel.value, input); clearErr("phone"); track("country_switch", { country: sel.value }); });
+    setCountry(country, input);
+    input.addEventListener("focus", function () { if (!input.value) input.value = "+" + cc() + " "; });
     input.addEventListener("blur", function () { if (phoneDigits(input.value).length === 0) input.value = ""; });
     input.addEventListener("input", function () {
+      // Odam boshqa davlat kodini yozsa yoki joylasa (+992 … / +998 …) — o'sha davlatga o'tamiz
+      var raw = String(input.value || "").replace(/\D/g, "");
+      var other = country === "uz" ? "tj" : "uz";
+      if (raw.length >= 12 && raw.indexOf(COUNTRIES[other]) === 0) setCountry(other, input);
       var d = phoneDigits(input.value);
       input.value = formatPhone(d);
       clearErr("phone");
@@ -351,7 +388,7 @@
     if (letters.length < 2) { setErr("name", t("name")); ok = false; } else clearErr("name");
     var d = phoneDigits(form.elements.phone.value);
     var p = phoneProblem(d);
-    if (p) { setErr("phone", t(p)); ok = false; } else clearErr("phone");
+    if (p) { setErr("phone", t(p).replace("+998", "+" + cc())); ok = false; } else clearErr("phone");
     if (!form.elements.consent.checked) { setErr("consent", t("consent")); ok = false; } else clearErr("consent");
     return ok;
   }
@@ -392,7 +429,8 @@
     var eventId = leadEventId || (leadEventId = makeEventId());
     var payload = {
       name: form.elements.name.value.trim(),
-      phone: "+998" + phoneDigits(form.elements.phone.value),
+      phone: "+" + cc() + phoneDigits(form.elements.phone.value),
+      country: country,
       company: (form.elements.company.value || "").trim(),
       contact_via: selected("contact_via"),
       object: selected("object"),

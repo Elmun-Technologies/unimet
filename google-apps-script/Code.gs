@@ -14,18 +14,21 @@ var TOPIC_NAME = "Unimet Lead";
  *   1) Lidni tekshiradi (telefon, ism, rozilik, bot-filtr)
  *   2) Telegram guruhga yuboradi (asosiy kanal)
  *   3) Google Sheets jadvaliga zaxira nusxa yozadi (agar skript jadvalga bog'langan bo'lsa yoki SHEET_ID berilgan bo'lsa)
- *   4) Ixtiyoriy: Bitrix24 CRM ga lid yaratadi, Meta Conversions API ga "Lead" yuboradi
+ *   4) UNIMET CRM (ops.umet.uz → «Входящие») ga nusxa yuboradi, agar CRM_TOKEN berilgan bo'lsa
+ *   5) Ixtiyoriy: Bitrix24 CRM ga lid yaratadi, Meta Conversions API ga "Lead" yuboradi
  *
  * O'rnatish — README.md, "Lidlarni qabul qilish" bo'limiga qarang.
  * Maxfiy qiymatlar (Project Settings → Script properties):
  *   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID           — majburiy (Telegram uchun)
  *   TELEGRAM_THREAD_ID                             — ixtiyoriy (guruh mavzusi / topic ID; setup o'zi topadi)
  *   SHEET_ID                                       — ixtiyoriy (skript jadvalga bog'lanmagan bo'lsa)
+ *   CRM_TOKEN                                      — UNIMET CRM kaliti (faqat lid yaratadi; kodga YOZILMAYDI)
  *   BITRIX24_WEBHOOK_URL                           — ixtiyoriy
  *   META_PIXEL_ID, META_ACCESS_TOKEN, META_TEST_EVENT_CODE — ixtiyoriy
  */
 
 var SHEET_NAME = "Leads";
+var CRM_URL = "https://ops.umet.uz/api/v1/leads";
 var VALID_CODES = ["20","33","50","55","61","62","65","66","67","69","70","71","72","73","74","75","76","77","78","79","88","90","91","93","94","95","97","98","99"];
 var COUNTRY_CODES = { uz: "998", tj: "992" };
 var COUNTRY_NAMES = { uz: "Узбекистан", tj: "🇹🇯 Таджикистан" };
@@ -41,9 +44,10 @@ var HEADERS = ["Дата", "ID", "Оценка", "Score", "Имя", "Телеф�
 
 function doGet() {
   var p = PropertiesService.getScriptProperties();
-  return json_({ ok: true, service: "unimet-leads", version: 4, setup: {
+  return json_({ ok: true, service: "unimet-leads", version: 5, setup: {
     token: !!(p.getProperty("TELEGRAM_BOT_TOKEN") || BOT_TOKEN), chat: !!p.getProperty("TELEGRAM_CHAT_ID"),
-    topic: !!p.getProperty("TELEGRAM_THREAD_ID"), sheet: !!p.getProperty("SHEET_ID") } });
+    topic: !!p.getProperty("TELEGRAM_THREAD_ID"), sheet: !!p.getProperty("SHEET_ID"),
+    crm: !!p.getProperty("CRM_TOKEN") } });
 }
 
 function doPost(e) {
@@ -188,11 +192,14 @@ function handleLead_(body, opts) {
     console.error("Sheet append failed: " + err);
   }
 
-  if (!sheetOk && tgStatus !== "ok" && bxStatus !== "ok") {
+  // 4) UNIMET CRM. Xato faqat logga yoziladi: Telegram, jadval va sayt CRM'ga bog'liq emas
+  var crmStatus = opts.test ? "—" : notifyCrm_(lead);
+
+  if (!sheetOk && tgStatus !== "ok" && bxStatus !== "ok" && crmStatus !== "ok") {
     return { ok: false, error: "delivery_failed", telegram: tgStatus, sheet: sheetOk };
   }
 
-  // 4) Meta Conversions API
+  // 5) Meta Conversions API
   var pixel = props.getProperty("META_PIXEL_ID");
   var capiToken = props.getProperty("META_ACCESS_TOKEN");
   if (pixel && capiToken) {
@@ -222,6 +229,55 @@ function handleLead_(body, opts) {
   return { ok: true, id: lead.id, score: lead.score };
 }
 
+/* ---------- UNIMET CRM ---------- */
+
+/**
+ * Lid nusxasini UNIMET CRM ga yuboradi: ops.umet.uz → CRM → «Входящие».
+ * Javoblar rus tilidagi yorliqlari bilan ketadi — CRM kviz kodlarini bilmaydi.
+ * Qaytaradi: "ok" | "error" | "not_configured".
+ */
+function notifyCrm_(lead) {
+  var token = PropertiesService.getScriptProperties().getProperty("CRM_TOKEN");
+  if (!token) return "not_configured";
+  var answers = [];
+  var add = function (k, v) { if (v) answers.push({ k: k, v: String(v) }); };
+  add("Объект", LABELS.object[lead.object]);
+  add("Площадь", LABELS.area[lead.area]);
+  add("Документы", LABELS.docs[lead.docs]);
+  add("Старт", LABELS.timeline[lead.timeline]);
+  add("Компания", lead.company);
+  add("Связь", LABELS.contact_via[lead.contact_via]);
+  if (lead.country === "tj") add("Страна", "Таджикистан");
+  add("Язык", lead.lang === "uz" ? "узбекский" : "русский");
+  add("Номер на сайте", lead.id);
+  var utm = {};
+  Object.keys(lead.attribution).forEach(function (k) { if (lead.attribution[k]) utm[k] = lead.attribution[k]; });
+  var r = post_(CRM_URL, {
+    // event_id qayta yuborishda o'zgarmaydi — CRM takroriy lid yaratmaydi
+    external_id: lead.event_id || lead.id,
+    name: lead.name,
+    phone: lead.phone,
+    temperature: lead.score >= 7 ? "hot" : lead.score >= 4 ? "warm" : "cold",
+    answers: answers,
+    utm: utm,
+    page: lead.page
+  }, { Authorization: "Bearer " + token });
+  if (!r.ok) console.error("CRM failed: " + r.code + " " + r.body);
+  return r.ok ? "ok" : "error";
+}
+
+/**
+ * CRM ulanishini tekshirish: "Run" bosing, logda «CRM: ok» chiqishi kerak.
+ * Telegram va jadvalga hech narsa yozilmaydi, faqat CRM ga test lid tushadi.
+ */
+function testCrm() {
+  console.log("CRM: " + notifyCrm_({
+    id: "CRMTEST", event_id: "crmtest-" + Date.now(), name: "ТЕСТ (не звонить)", phone: "+998901472583", country: "uz",
+    company: "", contact_via: "call", object: "warehouse", area: "1000-3000", docs: "kmd", timeline: "asap",
+    lang: "ru", page: "test", score: 0, attribution: { utm_source: "test" }
+  }));
+}
+
 /* ---------- yordamchi funksiyalar ---------- */
 
 function appendRow_(row) {
@@ -249,9 +305,9 @@ function getSpreadsheet_() {
   try { return SpreadsheetApp.getActiveSpreadsheet(); } catch (e) { return null; }
 }
 
-function post_(url, data) {
+function post_(url, data, headers) {
   try {
-    var r = UrlFetchApp.fetch(url, { method: "post", contentType: "application/json", payload: JSON.stringify(data), muteHttpExceptions: true });
+    var r = UrlFetchApp.fetch(url, { method: "post", contentType: "application/json", payload: JSON.stringify(data), headers: headers || {}, muteHttpExceptions: true });
     var code = r.getResponseCode();
     return { ok: code >= 200 && code < 300, code: code, body: String(r.getContentText()).slice(0, 300) };
   } catch (err) {

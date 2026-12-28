@@ -37,6 +37,7 @@ Sahifa bloklari: Hero → Nimalar quramiz (kartani bosish kvizni to'ldiradi) →
 ```
 GitHub Pages (sayt)  ──POST──▶  Google Apps Script (Web app)  ──▶  Google Sheets (har bir lid)
                                                                 ──▶  Telegram guruh
+                                                                ──▶  UNIMET CRM (ops.umet.uz → «Входящие»)
                                                                 ──▶  Bitrix24 (ixtiyoriy)
                                                                 ──▶  Meta Conversions API (ixtiyoriy)
 ```
@@ -88,6 +89,17 @@ Ixtiyoriy Script properties: `BITRIX24_WEBHOOK_URL` (Bitrix24 → Разрабо
 
 Agar `apiEndpoint` bo'sh bo'lsa yoki Google javob bermasa, forma foydalanuvchiga telefon raqamini ko'rsatadi — lid jim-jit yo'qolmaydi.
 Telegram ishlamay qolsa ham lid jadvalga yoziladi.
+
+## 2.1. UNIMET CRM (ops.umet.uz) ga ulash
+
+Har bir lid nusxasi CRM → «Входящие» bo'limiga «Мета таргет» belgisi bilan tushadi. CRM javob bermasa ham Telegram va jadval ishlayveradi.
+
+1. `Code.gs` ning yangi versiyasini Apps Script muharririga qo'ying → Save.
+   Muharrirdagi `BOT_TOKEN` to'ldirilgan bo'lsa, qiymatini saqlab qoling.
+2. **⚙️ Project Settings → Script properties** → `CRM_TOKEN` = UNIMET bergan kalit. Kalitni **kodga yoki GitHub'ga yozmang**.
+3. **`testCrm`** ni tanlab **▶ Run** → logda `CRM: ok` chiqishi kerak.
+4. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy** (URL o'zgarmaydi).
+5. Tekshirish: `/exec` havolasini brauzerda oching — `"version":5` va `"crm":true` ko'rinishi kerak.
 
 ## 3. Meta Pixel
 
